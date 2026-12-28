@@ -1,122 +1,68 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { Admin } from './admin/Admin.tsx'
+import { library, settingsStore, updateSettings } from './lib/db.ts'
+import { connect } from './lib/remote.ts'
+import { goHome, session } from './lib/session.ts'
+import { hush } from './lib/sound.ts'
+import { randomId } from './lib/util.ts'
+import { CaptureScreen } from './screens/Capture.tsx'
+import { BackgroundScreen, FrameScreen } from './screens/Choose.tsx'
+import { DecorateScreen } from './screens/Decorate.tsx'
+import { DoneScreen } from './screens/Done.tsx'
+import { Home } from './screens/Home.tsx'
+import { SelectScreen } from './screens/Select.tsx'
+import { Confirm, Pic } from './ui/kit.tsx'
+import { clearPrint } from './ui/PrintDialog.tsx'
 
-function App() {
-  const [count, setCount] = useState(0)
+const SCREENS = { background: BackgroundScreen, frame: FrameScreen, capture: CaptureScreen, select: SelectScreen, decorate: DecorateScreen, done: DoneScreen }
+const LAST_CALL = 20_000
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+/** 놀이 중 자리를 비우면 다음 친구에게 사진이 보이지 않도록 처음으로 돌아갑니다. */
+function useIdleReset(active: boolean, minutes: number) {
+  const [asking, setAsking] = useState(false)
+  const activity = session.use()
+  useEffect(() => {
+    if (!active || !minutes) return
+    let t: ReturnType<typeof setTimeout>
+    const arm = () => { clearTimeout(t); t = setTimeout(() => setAsking(true), minutes * 60_000) }
+    arm()
+    for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, arm)
+    return () => { clearTimeout(t); for (const e of ['pointerdown', 'keydown']) window.removeEventListener(e, arm) }
+  }, [active, minutes, activity])
+  useEffect(() => {
+    if (!asking) return
+    const t = setTimeout(() => { setAsking(false); clearPrint(); goHome() }, LAST_CALL)
+    return () => clearTimeout(t)
+  }, [asking])
+  return [asking, () => setAsking(false)] as const
 }
 
-export default App
+export function App() {
+  const s = settingsStore.use(), lib = library.use(), { step } = session.use()
+  const [admin, setAdmin] = useState(false)
+  const { needRefresh: [stale], updateServiceWorker } = useRegisterSW()
+  const playing = step !== 'home'
+  const [asking, stay] = useIdleReset(playing, s.idleMinutes)
+  const remote = lib.ready && s.features.remote, { id, key } = s.room
+
+  useEffect(() => { if (stale && !playing && !admin) void updateServiceWorker(true) }, [stale, playing, admin, updateServiceWorker])
+  useEffect(() => { if (lib.ready && !id) updateSettings({ room: { id: randomId(16), key: randomId(24) } }) }, [lib.ready, id])
+  useEffect(() => (remote && id ? connect('host', id, key) : undefined), [remote, id, key])
+  useEffect(() => { document.title = s.studioName }, [s.studioName])
+  useEffect(() => hush, [step])
+  useEffect(() => {
+    if (!playing || !('wakeLock' in navigator)) return
+    let lock: WakeLockSentinel | undefined, gone = false
+    const ask = () => { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').then((l) => { if (gone) void l.release(); else lock = l }, () => {}) }
+    ask()
+    document.addEventListener('visibilitychange', ask)
+    return () => { gone = true; document.removeEventListener('visibilitychange', ask); void lock?.release() }
+  }, [playing])
+
+  if (!lib.ready) return <main className="screen felt items-center justify-center"><Pic name="camera" className="animate-bob size-40" /></main>
+  if (admin) return <Admin onClose={() => setAdmin(false)} />
+  if (step === 'home') return <Home onAdmin={() => setAdmin(true)} />
+  const Now = SCREENS[step]
+  return <><Now />{asking && <Confirm pic="wink" text="아직 사진관에 있어요?" yes="응, 있어!" no="처음으로" onYes={stay} onNo={() => { stay(); clearPrint(); goHome() }} />}</>
+}

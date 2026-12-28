@@ -1,32 +1,54 @@
-# React + TypeScript + Vite
+# 📷 우리반 사진관
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+만 4~5세 아이들이 교실에서 즐기는 셀프 사진관 놀이 웹앱입니다. 배경과 액자를 고르고, 친구를 찍어 주고, 마음에 드는 사진을 골라 꾸민 뒤 저장하거나 인화합니다.
 
-Currently, two official plugins are available:
+## 실행하기
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+[Node.js](https://nodejs.org) 22.18 이상이 필요합니다.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run build
+npm start
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| 쓰는 기기 | 접속 주소 |
+| --- | --- |
+| 이 컴퓨터(웹캠 노트북, 전자칠판) | `http://localhost:8080` |
+| 같은 와이파이의 태블릿·휴대폰 | 실행 창에 나오는 `https://…:8443` |
+
+태블릿에서는 처음 한 번 “안전하지 않음” 안내가 나옵니다. 교실용 임시 인증서를 쓰기 때문이며, 계속 진행하면 됩니다. 이 방식으로는 앱 설치와 오프라인 실행이 되지 않습니다. 태블릿에서도 그 기능이 필요하면 정식 HTTPS 주소가 있는 Node 호스팅에 올려 주세요(`PORT` 환경 변수를 따릅니다). 휴대폰이나 태블릿이 접속되지 않으면 컴퓨터 방화벽에서 Node.js를 허용해 주세요.
+
+정적 호스팅에 `dist`만 올려도 사진관은 작동하지만 휴대폰 리모컨은 쓸 수 없습니다.
+
+## 선생님 설정
+
+첫 화면 오른쪽 위 톱니바퀴를 **3초 동안** 누릅니다. 처음 들어갈 때 숫자 비밀번호를 정합니다. 잊어버리면 앨범과 설정을 모두 지워야 다시 시작할 수 있습니다.
+
+- **배경 합성**: 초록색이나 파란색 천을 펴고 ‘배경’에서 켭니다. 천 색이 잘 지워지지 않으면 ‘화면에서 고르기’로 실제 천을 눌러 주세요.
+- **휴대폰 리모컨**: ‘기기 연결’에서 켜고 QR코드를 휴대폰으로 비춥니다.
+- **블루투스 리모컨**: Enter나 Space 신호를 보내는 제품을 쓸 수 있습니다. ‘기기 연결’에서 미리 시험해 보세요.
+- **인화**: ‘기기 연결’에서 켭니다. 브라우저 인쇄 창의 용지 크기도 똑같이 맞춰 주세요.
+
+## 사진과 개인정보
+
+- 찍은 사진은 기기의 메모리에만 있고, 처음 화면으로 돌아가면 지워집니다.
+- ‘사진 저장하기’를 누른 완성 사진만 그 브라우저의 앨범에 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.
+- 앨범은 비밀번호로 화면을 막을 뿐 암호화하지는 않습니다. 여럿이 쓰는 컴퓨터라면 사진을 내려받은 뒤 앨범을 비워 주세요.
+- 리모컨 서버는 촬영 명령과 숫자 상태만 전달합니다. 마이크를 쓰지 않고, 분석·추적 도구도 없습니다.
+
+## 개발
+
+```bash
+npm run dev        # 개발 서버 (휴대폰 리모컨까지 보려면 npm run dev -- --host)
+npm test           # 계산과 리모컨 중계 테스트
+npm run build && npm run test:e2e   # 설치된 Chrome으로 놀이 전체 테스트
+npm run art        # scripts/art 의 그림 원본을 public/art 로 다시 만들기
+```
+
+| 폴더 | 내용 |
+| --- | --- |
+| `src/screens` | 아이들 화면과 휴대폰 리모컨 화면 |
+| `src/admin` | 선생님 설정 |
+| `src/lib` | 카메라, 크로마키(WebGL), 액자 합성, 저장(IndexedDB), 설정 |
+| `server` | 정적 파일, HTTPS, 원격 셔터 중계(WebSocket) |
