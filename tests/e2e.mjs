@@ -233,6 +233,10 @@ const tests = {
       await page.locator('dialog').waitFor()
     }
     const type = async (v) => { await page.keyboard.type(v); await tap('확인') }
+    await page.getByRole('button', { name: /선생님 설정/ }).click()
+    await page.getByText('3초 동안 꾹 눌러 주세요').waitFor()
+    assert.equal(await page.locator('dialog').count(), 0, '짧게 누르면 안내만 보여야 함')
+    await shot('12d-gear-hint')
     await enter()
     await type('2468')
     await type('2468')

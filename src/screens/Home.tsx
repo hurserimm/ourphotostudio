@@ -9,9 +9,16 @@ import { PinDialog } from '../ui/PinDialog.tsx'
 const HOLD = 3000
 function Gear({ onOpen }: { onOpen: () => void }) {
   const [holding, setHolding] = useState(false)
+  const [hint, setHint] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const start = () => { setHolding(true); clearTimeout(timer.current); timer.current = setTimeout(() => { setHolding(false); onOpen() }, HOLD) }
-  const stop = () => { setHolding(false); clearTimeout(timer.current) }
+  const start = () => { setHint(false); setHolding(true); clearTimeout(timer.current); timer.current = setTimeout(() => { timer.current = undefined; setHolding(false); onOpen() }, HOLD) }
+  /** 3초를 채우지 못하고 손을 떼면 방법을 알려 줍니다. */
+  const stop = () => { if (timer.current) setHint(true); setHolding(false); clearTimeout(timer.current); timer.current = undefined }
+  useEffect(() => {
+    if (!hint) return
+    const t = setTimeout(() => setHint(false), 3500)
+    return () => clearTimeout(t)
+  }, [hint])
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <button type="button" aria-label="선생님 설정 (3초 동안 길게 누르기)" onContextMenu={(e) => e.preventDefault()}
@@ -19,7 +26,8 @@ function Gear({ onOpen }: { onOpen: () => void }) {
       onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) start() }} onKeyUp={stop} onBlur={stop}
       className="relative flex touch-none flex-col items-center p-2 text-lg text-soft">
       <Icon name="gear" className={`size-14 transition-[rotate] ease-linear tiny:size-11 ${holding ? 'rotate-180 duration-3000' : 'duration-300'}`} />
-      {holding ? '꾹 누르고 있어요' : '선생님'}
+      선생님
+      <span role="status" className={`absolute top-full right-0 whitespace-nowrap text-ink ${holding || hint ? 'animate-pop ruled bg-white/85 px-2 pb-3 text-xl' : ''}`}>{holding ? '계속 꾹 누르고 있어요' : hint ? '3초 동안 꾹 눌러 주세요' : ''}</span>
     </button>
   )
 }
