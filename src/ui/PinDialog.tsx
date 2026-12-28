@@ -52,7 +52,7 @@ export function PinDialog({ onOk, onClose, title = '선생님 비밀번호', ren
         <h2 className="text-3xl">모두 지우고 새로 시작하기</h2>
         <p>사진 앨범을 지키기 위해 비밀번호만 따로 없앨 수는 없어요. 계속하면 <b className="text-danger">앨범의 모든 사진, 올린 배경과 액자, 설정</b>이 지워지고 되돌릴 수 없어요.</p>
         <label className="flex flex-col gap-1">계속하려면 “모두 지우기”라고 써 주세요.<input className="field" value={word} onChange={(e) => setWord(e.target.value)} /></label>
-        <Button color="pink" icon="trash" disabled={word.trim() !== '모두 지우기'} onClick={() => void wipeAll()}>모두 지우기</Button>
+        <Button icon="trash" disabled={word.trim() !== '모두 지우기'} onClick={() => void wipeAll()}>모두 지우기</Button>
       </div>
     </Modal>
   )
@@ -61,12 +61,12 @@ export function PinDialog({ onOk, onClose, title = '선생님 비밀번호', ren
       <div className="flex flex-col items-center gap-3 text-center">
         <h2 className="text-3xl">{creating ? '비밀번호 만들기' : title}</h2>
         <p className="text-xl text-soft">{hint}</p>
-        <div className="flex h-10 items-center gap-2" aria-label={`${value.length}자리 입력됨`}>{Array.from({ length: Math.max(4, value.length) }, (_, i) => <span key={i} className={`size-5 rounded-full ${i < value.length ? 'bg-pinkd' : 'bg-line'}`} />)}</div>
+        <div className="flex h-10 items-center gap-2" aria-label={`${value.length}자리 입력됨`}>{Array.from({ length: Math.max(4, value.length) }, (_, i) => <Icon key={i} name={i < value.length ? 'star' : 'starline'} className="size-9" />)}</div>
         <p role="alert" className="min-h-7 text-xl text-danger">{message}</p>
         <div className="grid grid-cols-3 gap-3">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map((k) => (
             <button key={k} type="button" aria-label={k === 'del' ? '지우기' : k === 'ok' ? '확인' : k} disabled={k === 'ok' && value.length < 4} onClick={() => (k === 'ok' ? void submit() : press(k))}
-              className={`clay grid h-15 w-22 place-items-center rounded-2xl text-3xl ${k === 'ok' ? 'c-leaf' : 'c-cream'}`}>{k === 'del' ? <Icon name="prev" /> : k === 'ok' ? <Icon name="check" /> : k}</button>
+              className={`draw sketch grid h-16 w-22 place-items-center text-4xl`}>{k === 'del' ? <Icon name="prev" /> : k === 'ok' ? <Icon name="check" /> : k}</button>
           ))}
         </div>
         {!creating && <button type="button" className="mt-2 p-2 text-lg text-soft underline" onClick={() => setForgot(true)}>비밀번호를 잊었어요</button>}

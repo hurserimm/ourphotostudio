@@ -26,7 +26,7 @@ export function FrameCanvas({ frame, layout, photos = NONE, width = 700, classNa
     return () => { gone = true }
   }, [frame, layout, photos, width, settings])
   return (
-    <div className={`relative overflow-hidden rounded-lg shadow-lg ${className}`} style={{ aspectRatio: layout.w / layout.h }}>
+    <div className={`relative overflow-hidden shadow-[0_1px_5px_rgb(57_55_51/0.22)] ${className}`} style={{ aspectRatio: layout.w / layout.h }}>
       <canvas ref={ref} className="block size-full" />
       {children}
     </div>

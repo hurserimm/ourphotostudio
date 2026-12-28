@@ -4,15 +4,15 @@ import { settingsStore } from '../lib/db.ts'
 import { drawStrokes, EMPTY_DECOR, frameLayout, STICKER_W, type Decor, type Placed, type Stroke } from '../lib/frames.ts'
 import { changeDecor, currentFrame, go, session } from '../lib/session.ts'
 import { sfx } from '../lib/sound.ts'
-import { randomId, sticker } from '../lib/util.ts'
+import { art, randomId, sticker } from '../lib/util.ts'
 import { FrameCanvas, fitStyle } from '../ui/FrameCanvas.tsx'
 import { Button, cardClass, Checked, Confirm, Pic, Round, Screen } from '../ui/kit.tsx'
 
 const STICKERS = ['heart', 'star', 'rainbow', 'flower', 'crown', 'ribbon', 'glasses', 'sunglasses', 'partyhat', 'strawhat', 'santahat', 'bunnyears', 'catears', 'bear', 'rabbit', 'cat', 'dog', 'panda', 'chick', 'dino', 'bubble', 'bubbleHi', 'happy', 'laugh', 'love', 'wink', 'surprise', 'cool', 'daisy', 'tulip', 'sun', 'cloud', 'rocket', 'whale', 'octopus', 'cake', 'balloon', 'snowflake']
-const COLORS = ['#ee5a6f', '#f98f45', '#ffd034', '#6cbf5c', '#48a7e0', '#9a77d6', '#4a3a35', '#ffffff']
+const COLORS = ['#cf6f66', '#d99367', '#ecd05e', '#7f9f6a', '#6d97c4', '#9a88ba', '#45423d', '#ffffff']
 const SIZES = [0.008, 0.018, 0.036]
 type Tool = 'sticker' | 'draw' | 'frame'
-const TOOLS: [Tool, string, string][] = [['sticker', 'star', '스티커'], ['draw', 'palette', '그리기'], ['frame', 'frame', '액자']]
+const TOOLS: [Tool, string, string][] = [['sticker', 'star', '스티커'], ['draw', 'pencils', '그리기'], ['frame', 'frame', '액자']]
 const bound = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 export function DecorateScreen() {
@@ -111,13 +111,13 @@ export function DecorateScreen() {
   const undo = () => session.set((v) => ({ decor: v.history[v.history.length - 1] ?? v.decor, history: v.history.slice(0, -1) }))
 
   return (
-    <Screen step="decorate" title="우리 사진을 꾸며 볼까?" footer={<>
+    <Screen step="decorate" doodles={[['starline', 3, 24, 26, -10], ['scribble', 50, 94, 60, 6], ['starline', 47, 14, 20, 14]]} title="우리 사진을 꾸며 볼까?" footer={<>
       <div className="flex gap-3">
         {s.features.select && <Round icon="prev" label="사진 고르기로 돌아가기" onClick={() => go(-1)} />}
         <Round icon="undo" label="방금 한 것 되돌리기" disabled={!history.length} onClick={undo} />
         <Round icon="trash" label="꾸미기 모두 지우기" disabled={!decor.stickers.length && !decor.strokes.length} onClick={() => setReset(true)} />
       </div>
-      <Button big color="pink" icon="check" onClick={() => go(1)}>완성하기</Button>
+      <Button pic="photo" onClick={() => go(1)}>완성하기</Button>
     </>}>
       <div className="grid h-full grid-cols-[1.2fr_1fr] gap-4 px-5 py-2 portrait:grid-cols-1 portrait:grid-rows-[1.15fr_1fr]">
         <div className="fitbox p-2">
@@ -127,39 +127,39 @@ export function DecorateScreen() {
                 <canvas ref={ink} className="pointer-events-none absolute inset-0 size-full" />
                 {decor.stickers.map((v) => (
                   <img key={v.id} data-sticker={v.id} src={sticker(v.name)} alt="" draggable={false}
-                    className={`absolute aspect-square rounded-2xl ${tool === 'draw' ? 'pointer-events-none' : 'cursor-grab'} ${v.id === sel && tool === 'sticker' ? 'outline-4 outline-pinkd outline-dashed' : ''}`}
+                    className={`absolute aspect-square ${tool === 'draw' ? 'pointer-events-none' : 'cursor-grab'} ${v.id === sel && tool === 'sticker' ? 'outline-3 outline-soft outline-dashed' : ''}`}
                     style={{ width: `${STICKER_W * v.scale * 100}%`, maxWidth: 'none', left: `${v.x * 100}%`, top: `${v.y * 100}%`, transform: `translate(-50%, -50%) rotate(${v.rot}deg)` }} />
                 ))}
               </div>
             </FrameCanvas>
           </div>
         </div>
-        <div className="patch flex min-h-0 flex-col gap-3 p-4 tiny:gap-1.5 tiny:p-3">
+        <div className="flex min-h-0 flex-col gap-3 p-4 tiny:gap-1.5 tiny:p-3">
           <div className="relative z-10 flex justify-center gap-3" role="tablist">
             {TOOLS.filter(([t]) => t !== 'frame' || s.features.frame).map(([t, pic, name]) => (
-              <button key={t} type="button" role="tab" aria-selected={tool === t} onClick={() => { sfx.pop(); setTool(t); setSel(null) }} className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-1.5 text-xl tiny:gap-1 tiny:py-0.5 ${tool === t ? 'bg-pink ring-4 ring-pinkd' : 'bg-ivory'}`}><Pic name={pic} className="size-11 tiny:size-8" /><span className="tiny:text-base">{name}</span></button>
+              <button key={t} type="button" role="tab" aria-selected={tool === t} onClick={() => { sfx.pop(); setTool(t); setSel(null) }} className={`flex flex-1 items-center justify-center gap-2 py-1 text-2xl tiny:gap-1 tiny:py-0 ${tool === t ? 'picked' : 'border-[12px] border-transparent opacity-70'}`}><Pic name={pic} className="size-11 tiny:size-8" /><span className="tiny:text-base">{name}</span></button>
             ))}
           </div>
           {tool === 'sticker' && <>
             <div className="scroll relative z-10 grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2 p-1 tiny:grid-cols-[repeat(auto-fill,minmax(58px,1fr))]">
-              {STICKERS.map((n) => <button key={n} type="button" data-testid="sticker" aria-label={`${n} 스티커`} onClick={() => add(n)} className="rounded-2xl bg-ivory p-1.5 active:scale-90"><Pic name={n} className="aspect-square w-full" /></button>)}
+              {STICKERS.map((n) => <button key={n} type="button" data-testid="sticker" aria-label={`${n} 스티커`} onClick={() => add(n)} className="draw p-1.5"><Pic name={n} className="aspect-square w-full" /></button>)}
             </div>
             <div className={`relative z-10 flex justify-center gap-3 tiny:gap-2 ${chosen ? '' : 'opacity-40 tiny:hidden'}`}>
               <Round icon="minus" label="작게" disabled={!chosen} onClick={() => tune({ scale: bound(chosen!.scale / 1.2, 0.3, 4) })} />
               <Round icon="plus" label="크게" disabled={!chosen} onClick={() => tune({ scale: bound(chosen!.scale * 1.2, 0.3, 4) })} />
               <Round icon="turnBack" label="왼쪽으로 돌리기" disabled={!chosen} onClick={() => tune({ rot: chosen!.rot - 15 })} />
               <Round icon="turn" label="오른쪽으로 돌리기" disabled={!chosen} onClick={() => tune({ rot: chosen!.rot + 15 })} />
-              <Round icon="trash" label="스티커 떼기" color="pink" disabled={!chosen} onClick={() => { changeDecor({ ...decor, stickers: decor.stickers.filter((v) => v.id !== sel) }); setSel(null) }} />
+              <Round icon="trash" label="스티커 떼기" disabled={!chosen} onClick={() => { changeDecor({ ...decor, stickers: decor.stickers.filter((v) => v.id !== sel) }); setSel(null) }} />
             </div>
           </>}
           {tool === 'draw' && (
             <div className="scroll relative z-10 flex min-h-0 flex-1 flex-col [justify-content:safe_center] gap-5 p-2 tiny:gap-2.5">
               <div className="mx-auto grid grid-cols-4 gap-4 tiny:grid-cols-8 tiny:gap-1.5">
-                {COLORS.map((c, i) => <button key={c} type="button" aria-label={`색 ${i + 1}`} aria-pressed={!erase && c === color} onClick={() => { sfx.pop(); setColor(c); setErase(false) }} className={`size-16 rounded-full border-4 border-white shadow-md tiny:size-8 ${!erase && c === color ? 'scale-110 ring-[6px] ring-ink' : ''}`} style={{ background: c }} />)}
+                {COLORS.map((c, i) => <button key={c} type="button" aria-label={`색 ${i + 1}`} aria-pressed={!erase && c === color} onClick={() => { sfx.pop(); setColor(c); setErase(false) }} className={`size-16 bg-contain tiny:size-8 ${!erase && c === color ? 'scale-125' : 'scale-90 opacity-80'}`} style={{ ...(c === '#ffffff' ? { border: '2px solid #595650', borderRadius: '46% 54% 48% 52% / 52% 46% 54% 48%' } : { backgroundColor: c, maskImage: `url(${art('blob')})`, maskSize: '100% 100%' }) }} />)}
               </div>
               <div className="flex items-center justify-center gap-4 tiny:gap-2">
-                {SIZES.map((v, i) => <button key={v} type="button" aria-label={['얇게', '보통', '두껍게'][i]} aria-pressed={size === v} onClick={() => { sfx.pop(); setSize(v) }} className={`grid size-16 place-items-center rounded-2xl tiny:size-12 bg-ivory ${size === v ? 'ring-[5px] ring-pinkd' : ''}`}><i className="rounded-full bg-ink" style={{ width: 10 + i * 13, height: 10 + i * 13 }} /></button>)}
-                <button type="button" aria-pressed={erase} onClick={() => { sfx.pop(); setErase(!erase) }} className={`grid h-16 place-items-center rounded-2xl bg-ivory px-4 text-xl tiny:h-12 tiny:px-2 tiny:text-base ${erase ? 'ring-[5px] ring-pinkd' : ''}`}><span className="flex items-center gap-2"><i className="h-6 w-10 -rotate-12 rounded-md border-b-8 border-skyd bg-pink" />지우개</span></button>
+                {SIZES.map((v, i) => <button key={v} type="button" aria-label={['얇게', '보통', '두껍게'][i]} aria-pressed={size === v} onClick={() => { sfx.pop(); setSize(v) }} className={`grid size-16 place-items-center tiny:size-12 ${size === v ? 'picked' : 'border-[12px] border-transparent'}`}><i className="bg-ink" style={{ width: 10 + i * 13, height: 10 + i * 13, borderRadius: '47% 53% 44% 56% / 54% 45% 55% 46%' }} /></button>)}
+                <button type="button" aria-pressed={erase} onClick={() => { sfx.pop(); setErase(!erase) }} className={`grid h-16 place-items-center px-2 text-xl tiny:h-12 tiny:text-base ${erase ? 'picked' : 'border-[12px] border-transparent'}`}><span className="flex items-center gap-2"><Pic name="eraser" className="size-12 tiny:size-8" />지우개</span></button>
               </div>
             </div>
           )}
@@ -175,7 +175,7 @@ export function DecorateScreen() {
           )}
         </div>
       </div>
-      {reset && <Confirm pic="palette" text="꾸민 것을 모두 지울까?" yes="지우기" onNo={() => setReset(false)} onYes={() => { changeDecor(EMPTY_DECOR); setSel(null); setReset(false) }} />}
+      {reset && <Confirm pic="eraser" text="꾸민 것을 모두 지울까?" yes="지우기" onNo={() => setReset(false)} onYes={() => { changeDecor(EMPTY_DECOR); setSel(null); setReset(false) }} />}
     </Screen>
   )
 }

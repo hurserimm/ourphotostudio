@@ -1,142 +1,129 @@
-// 클레이/펠트 느낌의 그림 조각들. 모든 조각은 200x200 좌표계를 사용합니다.
+// 그림 원본. 200x200 좌표계에 도형과 색을 적어 두면 pencil.js가 색연필로 그립니다.
 export const C = {
-  pink: '#F79DB3', deepPink: '#EE6F92', red: '#EE6468', orange: '#F9A65A', yellow: '#FFD152',
-  green: '#A5D472', deepGreen: '#62AC63', blue: '#86CBEE', deepBlue: '#4C97CF', violet: '#B99CE4',
-  white: '#FFFCF5', ink: '#4A3A35', brown: '#BC8659', cream: '#FFE6C4', grey: '#C9CCD6',
+  yellow: '#F1DC7A', blue: '#9CB7D5', pink: '#EAB8B5', green: '#A7BD95', cream: '#F5EDCA', orange: '#D99367', night: '#354566', ink: '#45423d',
+  red: '#CF6F66', brown: '#B08A68', wood: '#D2A877', deep: '#6F8B62', violet: '#B3A5C9', grey: '#CFCBC2', skin: '#F6DFC8', sea: '#7FA3C2',
 }
-
-const clay = (id, blur, scale, shadow) => `
-<filter id="${id}" x="-20%" y="-20%" width="140%" height="145%" color-interpolation-filters="sRGB">
-  <feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" result="b"/>
-  <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
-  <feComposite in="b" in2="n" operator="arithmetic" k1="0.12" k2="0.94" result="h"/>
-  <feDiffuseLighting in="h" surfaceScale="${scale}" diffuseConstant="1.12" lighting-color="#fffaf2" result="d"><feDistantLight azimuth="238" elevation="58"/></feDiffuseLighting>
-  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="0.92" k2="0.12" result="lit"/>
-  <feSpecularLighting in="h" surfaceScale="${scale}" specularConstant="0.42" specularExponent="20" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="52"/></feSpecularLighting>
-  <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3="0.55" result="ls"/>
-  <feComposite in="ls" in2="SourceAlpha" operator="in" result="body"/>
-  <feGaussianBlur in="SourceAlpha" stdDeviation="${shadow}" result="sb"/>
-  <feOffset in="sb" dy="${shadow * 1.1}" result="so"/>
-  <feFlood flood-color="#7a4b35" flood-opacity="0.3"/><feComposite in2="so" operator="in" result="sh"/>
-  <feMerge><feMergeNode in="sh"/><feMergeNode in="body"/></feMerge>
-</filter>`
-
-export const defs = `<defs>
-${clay('c1', 2, 3, 1)}${clay('c2', 4.5, 7, 2)}${clay('c3', 8, 13, 3)}
-<filter id="felt" x="-5%" y="-5%" width="110%" height="112%" color-interpolation-filters="sRGB">
-  <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="3" seed="7" result="n"/>
-  <feDisplacementMap in="SourceGraphic" in2="n" scale="7" result="f"/>
-  <feDiffuseLighting in="n" surfaceScale="1.5" diffuseConstant="1.22" lighting-color="#fff" result="l"><feDistantLight azimuth="235" elevation="55"/></feDiffuseLighting>
-  <feComposite in="f" in2="l" operator="arithmetic" k1="0.75" k2="0.27" result="t"/>
-  <feComposite in="t" in2="f" operator="in" result="body"/>
-  <feGaussianBlur in="f" stdDeviation="7" result="b"/><feOffset in="b" dy="-3" result="o"/>
-  <feColorMatrix in="o" values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .25  0 0 0 .3 0" result="sh"/>
-  <feMerge><feMergeNode in="sh"/><feMergeNode in="body"/></feMerge>
-</filter></defs>`
-
-const p = (s, size = 2) => `<g filter="url(#c${size})">${s}</g>`
-const circ = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`
-const ell = (x, y, rx, ry, f, rot = 0) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${rot} ${x} ${y})"/>`
-const rr = (x, y, w, h, r, f, rot = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" transform="rotate(${rot} ${x + w / 2} ${y + h / 2})"/>`
-const path = (d, f) => `<path d="${d}" fill="${f}" stroke="${f}" stroke-width="6" stroke-linejoin="round"/>`
-const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
-const eye = (x, y, r = 7) => ell(x, y, r, r * 1.15, C.ink) + circ(x - r * 0.3, y - r * 0.4, r * 0.35, '#fff')
-const cheeks = (x1, x2, y, r = 10) => `<g opacity=".75">${ell(x1, y, r, r * 0.7, '#FF9AA8')}${ell(x2, y, r, r * 0.7, '#FF9AA8')}</g>`
-const smile = (x, y, w = 10) => line(`M${x - w} ${y}Q${x} ${y + w * 1.1} ${x + w} ${y}`, C.ink, 4.5)
-const face = (cy = 105, gap = 26) => eye(100 - gap, cy) + eye(100 + gap, cy) + cheeks(100 - gap - 17, 100 + gap + 17, cy + 15) + smile(100, cy + 10)
-const starD = (cx, cy, R, r, n = 5) => {
-  let d = ''
-  for (let i = 0; i < n * 2; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / n, k = i % 2 ? r : R
-    d += `${i ? 'L' : 'M'}${(cx + Math.cos(a) * k).toFixed(1)} ${(cy + Math.sin(a) * k).toFixed(1)}`
-  }
-  return d + 'Z'
+const n = (v) => v.toFixed(1)
+/** 도형 → 경로 */
+export const o = (x, y, rx, ry = rx, rot = 0) => {
+  const a = (rot * Math.PI) / 180, p = (t) => [x + rx * Math.cos(t) * Math.cos(a) - ry * Math.sin(t) * Math.sin(a), y + rx * Math.cos(t) * Math.sin(a) + ry * Math.sin(t) * Math.cos(a)]
+  return Array.from({ length: 33 }, (_, i) => `${i ? 'L' : 'M'}${p(-1.9 + (i / 32) * Math.PI * 2).map(n).join(' ')}`).join('') + 'Z'
 }
-const heartD = 'M100 172C40 128 24 98 28 68C33 36 78 26 100 62C122 26 167 36 172 68C176 98 160 128 100 172Z'
-const petals = (n, dist, r, f, cx = 100, cy = 100) =>
-  Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 - Math.PI / 2; return p(circ(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, r, f)) }).join('')
-const emo = (inner) => p(circ(100, 100, 78, C.yellow), 3) + cheeks(50, 150, 118, 13) + inner
+export const r = (x, y, w, h, rot = 0) => {
+  const a = (rot * Math.PI) / 180, cx = x + w / 2, cy = y + h / 2
+  return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([u, v], i) => `${i ? 'L' : 'M'}${n(cx + (u - cx) * Math.cos(a) - (v - cy) * Math.sin(a))} ${n(cy + (u - cx) * Math.sin(a) + (v - cy) * Math.cos(a))}`).join('') + 'Z'
+}
+const star = (cx, cy, R, q, k = 5, rot = 0) => Array.from({ length: k * 2 }, (_, i) => { const a = -Math.PI / 2 + rot + (i * Math.PI) / k, d = i % 2 ? q : R; return `${i ? 'L' : 'M'}${n(cx + Math.cos(a) * d)} ${n(cy + Math.sin(a) * d)}` }).join('') + 'Z'
+/** 한붓그리기 별 */
+const starLine = (cx, cy, R, rot = 0) => [0, 2, 4, 1, 3, 0].map((k, i) => { const a = -Math.PI / 2 + rot + (k * Math.PI * 2) / 5; return `${i ? 'L' : 'M'}${n(cx + Math.cos(a) * R)} ${n(cy + Math.sin(a) * R)}` }).join('')
+export const F = (d, fill, x = {}) => ({ d, fill, ...x })
+export const P = (d, x = {}) => F(d, 'paper', x)
+export const L = (d, weight = 1, x = {}) => ({ d, weight, ...x })
+export const K = (d, crayon, width) => ({ d, crayon, width, line: false })
+const dot = (x, y, s = 2.6) => ({ d: o(x, y, s), fill: C.ink, wash: 1, shade: false, once: true, calm: true })
+const eyes = (x, y, gap = 13, s) => [dot(x - gap, y, s), dot(x + gap, y + 0.6, s)]
+const smile = (x, y, w = 6) => L(`M${x - w} ${y}Q${x + 1} ${y + w} ${x + w} ${y - 0.5}`, 0.9, { once: true })
+const blush = (x, y, g) => [F(o(x - g, y, 8, 5), C.pink, { line: false, shade: false, base: false }), F(o(x + g, y, 8, 5), C.pink, { line: false, shade: false, base: false })]
+const heart = (x, y, s) => `M${x} ${y + s * 0.9}C${x - s * 0.5} ${y + s * 0.4} ${x - s * 1.05} ${y} ${x - s * 0.95} ${y - s * 0.45}C${x - s * 0.8} ${y - s * 0.95} ${x - s * 0.15} ${y - s * 0.9} ${x} ${y - s * 0.35}C${x + s * 0.2} ${y - s * 0.95} ${x + s * 0.85} ${y - s * 0.85} ${x + s * 0.95} ${y - s * 0.4}C${x + s} ${y + s * 0.05} ${x + s * 0.5} ${y + s * 0.45} ${x} ${y + s * 0.9}Z`
+const cloud = 'M34 134C14 128 18 98 42 98C44 70 82 60 98 82C116 62 150 74 150 98C178 94 188 130 162 136C130 142 66 140 34 134Z'
+const petals = (k, d, rx, ry, c, cx = 100, cy = 84) => Array.from({ length: k }, (_, i) => { const a = (i / k) * 360; return F(o(cx + Math.cos((a * Math.PI) / 180) * d, cy + Math.sin((a * Math.PI) / 180) * d, rx, ry, a), c) })
+const stem = (d = 'M100 100C102 130 96 160 101 190') => L(d, 1.2, { ink: '#6F8B62' })
+const leaf = (x, y, rot) => F(o(x, y, 19, 7, rot), C.green)
+const balloon = (c) => [L('M100 136C92 156 110 170 98 194', 0.8), F('M100 20C140 18 152 54 144 84C136 112 116 130 100 134C82 130 62 110 57 82C50 50 66 20 100 20Z', c), P('M94 141L100 133L107 141Z'), L('M76 50C78 42 84 36 90 34', 0.7)]
+const face = (c = C.cream) => [F(o(100, 102, 72, 69), c)]
+const horn = (...a) => a
 
 export const S = {
-  heart: p(path(heartD, C.deepPink), 3),
-  star: p(`<path d="${starD(100, 106, 76, 42)}" fill="${C.yellow}" stroke="${C.yellow}" stroke-width="22" stroke-linejoin="round"/>`, 2) + face(108, 20),
-  rainbow: [[80, C.red], [66, C.orange], [52, C.yellow], [38, C.green], [24, C.blue]].map(([r, c]) => p(line(`M${100 - r} 138A${r} ${r} 0 0 1 ${100 + r} 138`, c, 15), 1)).join('')
-    + p(circ(26, 146, 17, C.white) + circ(46, 142, 20, C.white) + circ(62, 150, 14, C.white)) + p(circ(174, 146, 17, C.white) + circ(154, 142, 20, C.white) + circ(138, 150, 14, C.white)),
-  flower: petals(6, 46, 31, C.pink) + p(circ(100, 100, 32, C.yellow)) + eye(90, 97, 4.5) + eye(110, 97, 4.5) + smile(100, 105, 7),
-  daisy: petals(8, 48, 23, C.white) + p(circ(100, 100, 30, C.orange)),
-  tulip: p(line('M100 105V182', C.deepGreen, 10), 1) + p(ell(74, 152, 11, 32, C.green, -38) + ell(126, 152, 11, 32, C.green, 38), 1) + p(path('M58 40Q76 52 80 66Q88 40 100 30Q112 40 120 66Q124 52 142 40Q152 116 100 116Q48 116 58 40Z', C.red)),
-  crown: p(path('M30 62L64 98L100 40L136 98L170 62L156 152H44Z', C.yellow)) + p(rr(40, 138, 120, 24, 12, C.orange), 1) + p(circ(30, 58, 12, C.pink) + circ(100, 38, 13, C.blue) + circ(170, 58, 12, C.pink), 1) + p(circ(100, 118, 12, C.red), 1) + p(circ(68, 124, 8, C.blue) + circ(132, 124, 8, C.blue), 1),
-  ribbon: p(path('M96 100L62 168L88 160L104 172Z', C.deepPink) + path('M104 100L138 168L112 160L96 172Z', C.deepPink), 1) + p(path('M94 92C60 48 24 48 22 66Q18 94 24 120C30 138 66 130 94 108Z', C.pink)) + p(path('M106 92C140 48 176 48 178 66Q182 94 176 120C170 138 134 130 106 108Z', C.pink)) + p(rr(78, 76, 44, 46, 18, C.deepPink)),
-  glasses: p(line('M84 96Q100 84 116 96', C.red, 11), 1) + p(`<g fill="#bfe6fa" fill-opacity=".45" stroke="${C.red}" stroke-width="13"><circle cx="52" cy="102" r="35"/><circle cx="148" cy="102" r="35"/></g>`, 1) + line('M36 92Q42 82 52 80', '#fff', 6) + line('M132 92Q138 82 148 80', '#fff', 6),
-  sunglasses: p(path(`M100 92Q90 60 56 66Q20 58 14 84Q14 142 52 142Q88 142 94 104Q100 96 106 104Q112 142 148 142Q186 142 186 84Q180 58 144 66Q110 60 100 92Z`, C.pink)) + ell(54, 102, 28, 27, '#5a4a72') + ell(146, 102, 28, 27, '#5a4a72') + line('M38 96Q42 84 54 84', '#fff', 6) + line('M130 96Q134 84 146 84', '#fff', 6),
-  partyhat: p(path('M100 34L154 158Q100 180 46 158Z', C.blue)) + p(circ(88, 100, 9, C.yellow) + circ(118, 112, 9, C.pink) + circ(80, 140, 9, C.pink) + circ(108, 146, 9, C.yellow) + circ(132, 146, 8, C.white), 1) + p(circ(100, 32, 19, C.pink)),
-  strawhat: p(ell(100, 138, 90, 28, '#F5D487')) + p(path('M50 134Q48 58 100 56Q152 58 150 134Q100 150 50 134Z', '#FBE2A2')) + p(line('M50 124Q100 142 150 124', C.red, 16), 1),
-  bunnyears: p(ell(64, 92, 27, 76, C.white, -12) + ell(136, 92, 27, 76, C.white, 12), 3) + p(ell(65, 98, 12, 54, C.pink, -12) + ell(135, 98, 12, 54, C.pink, 12), 1),
-  catears: p(path('M18 156Q20 60 38 42Q76 62 92 122Q56 128 18 156Z', C.orange) + path('M182 156Q180 60 162 42Q124 62 108 122Q144 128 182 156Z', C.orange), 2) + p(path('M36 126Q36 82 44 70Q64 84 74 112Q54 116 36 126Z', C.pink) + path('M164 126Q164 82 156 70Q136 84 126 112Q146 116 164 126Z', C.pink), 1),
-  bear: p(circ(46, 52, 25, C.brown) + circ(154, 52, 25, C.brown)) + p(circ(46, 52, 12, C.cream) + circ(154, 52, 12, C.cream), 1) + p(ell(100, 108, 76, 70, C.brown), 3) + p(ell(100, 130, 31, 23, C.cream), 1) + ell(100, 120, 9, 7, C.ink) + smile(100, 130, 8) + eye(66, 102) + eye(134, 102) + cheeks(48, 152, 122),
-  rabbit: p(ell(70, 50, 18, 48, C.white, -8) + ell(130, 50, 18, 48, C.white, 8)) + p(ell(70, 54, 8, 32, C.pink, -8) + ell(130, 54, 8, 32, C.pink, 8), 1) + p(ell(100, 126, 68, 60, C.white), 3) + eye(72, 122) + eye(128, 122) + cheeks(54, 146, 140) + ell(100, 134, 6, 5, C.deepPink) + smile(100, 141, 8),
-  cat: p(path('M36 100L40 36L88 62Z', C.orange) + path('M164 100L160 36L112 62Z', C.orange)) + p(ell(100, 112, 76, 66, C.orange), 3) + p(ell(100, 132, 28, 18, C.white), 1) + ell(100, 124, 6, 5, C.deepPink) + smile(100, 131, 8) + eye(66, 108) + eye(134, 108) + line('M28 122L48 126M28 142L48 138M172 122L152 126M172 142L152 138', C.ink, 3.5) + line('M100 54V72M84 58V70M116 58V70', '#D97F3A', 6),
-  dog: p(ell(100, 108, 70, 66, C.cream), 3) + p(ell(34, 100, 21, 46, C.brown, 14) + ell(166, 100, 21, 46, C.brown, -14)) + p(ell(134, 92, 24, 27, C.brown), 1) + eye(68, 98) + eye(134, 96) + p(ell(100, 124, 13, 9, C.ink), 1) + smile(100, 136, 10) + ell(102, 152, 8, 9, C.deepPink) + cheeks(50, 150, 126),
-  panda: p(circ(44, 50, 24, C.ink) + circ(156, 50, 24, C.ink)) + p(ell(100, 108, 78, 70, C.white), 3) + ell(66, 104, 20, 24, C.ink, 24) + ell(134, 104, 20, 24, C.ink, -24) + circ(68, 100, 7, '#fff') + circ(132, 100, 7, '#fff') + ell(100, 124, 9, 7, C.ink) + smile(100, 132, 8) + cheeks(48, 152, 134),
-  chick: p(path('M92 44Q96 20 104 40Q116 24 110 48Z', C.orange), 1) + p(circ(100, 112, 70, C.yellow), 3) + p(ell(30, 120, 14, 27, C.yellow, 24) + ell(170, 120, 14, 27, C.yellow, -24)) + eye(72, 100) + eye(128, 100) + cheeks(54, 146, 120) + p(path('M88 112H112L100 128Z', C.orange), 1),
-  dino: p(path('M50 58L62 30L78 52L94 22L108 50L128 30L134 60Z', C.yellow), 1) + p(path('M36 96Q34 48 92 48Q152 46 160 92Q190 96 188 122Q186 146 150 146H60Q36 140 36 96Z', C.green), 3) + eye(110, 88, 9) + cheeks(98, 98, 116, 11) + circ(172, 108, 4, C.ink) + line('M120 126Q150 136 176 124', C.ink, 4.5) + p(circ(56, 90, 8, C.deepGreen) + circ(70, 112, 6, C.deepGreen) + circ(52, 116, 5, C.deepGreen), 1),
-  brachio: p(path('M44 176V132Q46 102 84 102Q112 100 116 66Q116 26 146 26Q178 28 176 52Q174 68 146 66Q146 120 134 142V176H112V152H70V176Z', C.blue), 3) + p(path('M46 134Q22 142 12 168Q36 164 58 150Z', C.blue), 1) + eye(148, 44, 6) + line('M158 56Q166 58 172 54', C.ink, 4) + p(circ(74, 122, 7, C.deepBlue) + circ(94, 130, 6, C.deepBlue) + circ(112, 116, 6, C.deepBlue), 1),
-  bubble: p(path('M34 40H166Q184 40 184 60V120Q184 140 166 140H96L62 172L66 140H34Q16 140 16 120V60Q16 40 34 40Z', C.white), 2) + p(`<path transform="translate(66 58) scale(.34)" d="${heartD}" fill="${C.pink}"/>`, 1) + p(circ(48, 92, 8, C.blue) + circ(152, 92, 8, C.yellow), 1),
-  bubbleHi: p(path('M34 40H166Q184 40 184 60V120Q184 140 166 140H138L142 172L104 140H34Q16 140 16 120V60Q16 40 34 40Z', C.yellow), 2) + `<text x="100" y="112" text-anchor="middle" font-family="Malgun Gothic" font-weight="700" font-size="56" fill="${C.ink}">안녕!</text>`,
-  happy: emo(eye(72, 92, 9) + eye(128, 92, 9) + line('M70 116Q100 146 130 116', C.ink, 7)),
-  laugh: emo(line('M58 94Q70 78 82 94M118 94Q130 78 142 94', C.ink, 7) + `<path d="M64 112H136Q132 152 100 152Q68 152 64 112Z" fill="${C.ink}"/>` + ell(100, 142, 18, 8, C.red)),
-  love: emo(['32 56', '92 56'].map((t) => `<path transform="translate(${t}) scale(.36)" d="${heartD}" fill="${C.red}"/>`).join('') + line('M74 124Q100 148 126 124', C.ink, 7)),
-  wink: emo(eye(72, 92, 9) + line('M116 94Q130 82 144 94', C.ink, 7) + line('M74 118Q100 144 126 118', C.ink, 7) + p(path('M94 134Q108 138 116 130Q120 154 106 154Q94 152 94 134Z', C.deepPink), 1)),
-  surprise: emo(eye(70, 90, 10) + eye(130, 90, 10) + ell(100, 134, 14, 18, C.ink)),
-  cool: emo(`<path d="M34 78H166Q162 118 132 116Q108 114 104 90H96Q92 114 68 116Q38 118 34 78Z" fill="${C.ink}"/>` + line('M52 88L62 88M122 88L132 88', '#fff', 5) + line('M76 132Q104 146 126 126', C.ink, 7)),
-  fish: p(path('M146 100L186 62Q178 100 186 138Z', C.orange)) + p(ell(90, 100, 68, 50, C.orange), 3) + p(line('M100 62Q116 100 100 138M126 74Q136 100 126 126', C.white, 11), 1) + eye(56, 90, 9) + smile(42, 112, 7) + cheeks(68, 68, 114, 9),
-  whale: p(path('M150 104Q150 64 128 46Q160 40 166 60Q178 42 196 56Q182 82 176 116Z', C.deepBlue)) + p(path('M14 112Q16 62 78 62Q134 64 146 104H178Q172 160 96 162Q14 160 14 112Z', C.deepBlue), 3) + p(path('M20 130Q80 146 142 138Q120 158 88 158Q32 156 20 130Z', C.white), 1) + eye(52, 108, 7) + cheeks(66, 66, 124, 9) + p(line('M76 52Q74 34 58 32M76 52Q78 34 94 32', C.blue, 8), 1),
-  octopus: p([34, 64, 100, 136, 166].map((x, i) => line(`M${70 + i * 15} 120Q${x} 140 ${x} 172`, C.violet, 21)).join('')) + p(ell(100, 88, 62, 60, C.violet), 3) + face(92, 24),
-  shell: p(path('M100 162Q28 146 26 92Q34 40 100 38Q166 40 174 92Q172 146 100 162Z', C.pink)) + p(line('M100 152V58M88 150L58 64M112 150L142 64M80 146L38 88M120 146L162 88', C.deepPink, 5), 1),
-  starfish: p(`<path d="${starD(100, 104, 74, 34)}" fill="${C.orange}" stroke="${C.orange}" stroke-width="26" stroke-linejoin="round"/>`) + face(104, 16),
-  coral: p(line('M100 180V90M100 130L62 100V62M100 116L142 88V50M62 82L40 66M142 72L164 58M100 92L84 44', C.red, 19)),
-  seaweed: p(line('M80 184Q56 150 80 116Q104 82 80 30', C.deepGreen, 20) + line('M124 184Q148 156 124 128Q104 104 124 70', C.green, 18)),
-  air: `<circle cx="100" cy="100" r="74" fill="#d8f3ff" fill-opacity=".35" stroke="#fff" stroke-opacity=".9" stroke-width="7"/>` + line('M52 84Q62 56 88 50', '#fff', 11) + circ(140, 138, 8, '#fff'),
-  cake: p(rr(24, 104, 152, 66, 16, C.cream), 3) + p(path('M26 116Q24 82 44 82H156Q176 82 174 116Q162 136 150 116Q136 138 124 118Q112 138 98 118Q86 138 74 118Q60 138 50 118Q38 134 26 116Z', C.pink)) + p(rr(56, 44, 13, 42, 6, C.blue) + rr(94, 38, 13, 48, 6, C.yellow) + rr(132, 44, 13, 42, 6, C.green), 1) + [62, 100, 138].map((x, i) => p(ell(x, (i === 1 ? 26 : 32), 7, 11, C.orange), 1)).join('') + p(circ(46, 150, 7, C.red) + circ(82, 152, 7, C.yellow) + circ(118, 152, 7, C.blue) + circ(154, 150, 7, C.red), 1),
-  gift: p(rr(34, 84, 132, 92, 12, C.blue), 3) + p(rr(26, 68, 148, 32, 10, C.deepBlue)) + p(rr(88, 70, 24, 104, 6, C.yellow), 1) + p(path('M98 66C70 24 44 30 46 50Q52 70 98 68Z', C.yellow) + path('M102 66C130 24 156 30 154 50Q148 70 102 68Z', C.yellow), 1),
-  balloon: line('M100 142Q88 164 104 192', '#9a7b6c', 4) + p(path('M92 146L108 146L100 134Z', C.red), 1) + p(ell(100, 78, 54, 62, C.red), 3),
-  balloonB: line('M100 142Q112 164 96 192', '#9a7b6c', 4) + p(path('M92 146L108 146L100 134Z', C.deepBlue), 1) + p(ell(100, 78, 54, 62, C.blue), 3),
-  balloonY: line('M100 142Q88 164 104 192', '#9a7b6c', 4) + p(path('M92 146L108 146L100 134Z', C.orange), 1) + p(ell(100, 78, 54, 62, C.yellow), 3),
-  xmastree: p(rr(84, 156, 32, 30, 8, C.brown), 1) + p(path('M100 88L168 160H32Z', C.deepGreen)) + p(path('M100 56L154 120H46Z', C.deepGreen)) + p(path('M100 28L138 82H62Z', C.deepGreen)) + p(circ(70, 146, 9, C.red) + circ(106, 142, 9, C.yellow) + circ(138, 148, 9, C.pink) + circ(82, 106, 8, C.blue) + circ(118, 108, 8, C.red) + circ(98, 70, 7, C.yellow), 1) + p(`<path d="${starD(100, 26, 19, 9)}" fill="${C.yellow}" stroke="${C.yellow}" stroke-width="6" stroke-linejoin="round"/>`, 1),
-  santahat: p(path('M34 128Q46 44 118 40Q166 44 178 104L152 112Q150 84 134 84Q160 104 158 134Z', C.red), 3) + p(circ(168, 116, 21, C.white)) + p(rr(20, 122, 146, 38, 19, C.white)),
-  snowman: p(circ(100, 138, 50, C.white), 3) + p(circ(100, 72, 38, C.white), 3) + eye(86, 66, 5) + eye(114, 66, 5) + p(path('M98 76L126 82L98 86Z', C.orange), 1) + p(line('M66 100Q100 116 134 100M122 106L130 136', C.red, 14), 1) + p(rr(74, 14, 52, 26, 8, C.ink) + rr(62, 34, 76, 11, 5, C.ink), 1) + circ(100, 134, 5, C.ink) + circ(100, 154, 5, C.ink),
-  snowflake: p(Array.from({ length: 6 }, (_, i) => `<g transform="rotate(${i * 60} 100 100)">${line('M100 100V26M100 52L82 38M100 52L118 38', C.white, 13)}</g>`).join(''), 1),
-  leaf: p(path('M100 26Q174 78 100 174Q26 78 100 26Z', C.deepGreen)) + line('M100 52V160M100 92L74 78M100 92L126 78M100 122L76 106M100 122L124 106', '#8fd08a', 5),
-  mushroom: p(rr(74, 100, 52, 74, 22, C.cream)) + p(path('M22 110Q22 36 100 34Q178 36 178 110Q100 126 22 110Z', C.red), 3) + p(circ(66, 78, 14, C.white) + circ(112, 62, 12, C.white) + circ(144, 92, 11, C.white), 1) + eye(88, 134, 5) + eye(112, 134, 5) + smile(100, 142, 6),
-  cloud: p(circ(56, 116, 36, C.white) + circ(100, 90, 48, C.white) + circ(146, 114, 38, C.white) + rr(40, 108, 126, 46, 23, C.white), 3),
-  sun: p(Array.from({ length: 10 }, (_, i) => `<g transform="rotate(${i * 36} 100 100)">${rr(91, 10, 18, 40, 9, C.orange)}</g>`).join(''), 1) + p(circ(100, 100, 52, C.yellow), 3) + face(98, 18),
-  moon: p(path('M124 28Q54 36 52 104Q56 170 128 174Q86 144 88 102Q88 56 124 28Z', C.yellow), 2) + eye(72, 96, 5) + cheeks(76, 76, 112, 8),
-  planet: p(circ(100, 100, 56, C.violet), 3) + p(line('M56 84Q100 100 146 72M52 112Q100 130 152 104', '#d3bdf2', 11), 1) + p(line('M50 128Q10 152 18 160Q40 170 116 124Q188 78 184 60Q176 48 150 72', C.yellow, 13), 1),
-  earth: p(circ(100, 100, 72, C.deepBlue), 3) + p(path('M58 54Q90 38 104 60Q98 86 74 92Q46 98 58 54Z', C.green) + path('M112 100Q152 88 158 112Q146 148 124 154Q104 132 112 100Z', C.green) + path('M52 126Q76 122 74 148Q58 146 52 126Z', C.green), 1),
-  rocket: p(path('M84 158Q100 200 116 158Z', C.orange), 1) + p(path('M66 110Q36 130 42 166L74 148ZM134 110Q164 130 158 166L126 148Z', C.red)) + p(path('M100 14Q152 66 130 154H70Q48 66 100 14Z', C.white), 3) + p(path('M100 14Q124 38 131 64H69Q76 38 100 14Z', C.red), 1) + p(circ(100, 96, 22, C.deepBlue), 1) + circ(100, 96, 14, '#c9eeff'),
-  ufo: p(path('M62 92Q64 44 100 44Q136 44 138 92Z', '#c9eeff')) + p(ell(100, 112, 86, 32, C.violet), 3) + p(circ(46, 114, 9, C.yellow) + circ(82, 124, 9, C.pink) + circ(118, 124, 9, C.yellow) + circ(154, 114, 9, C.pink), 1) + eye(88, 78, 6) + eye(112, 78, 6),
-  footprint: p(ell(100, 124, 44, 40, C.brown) + ell(56, 70, 16, 24, C.brown, -22) + ell(100, 54, 16, 25, C.brown) + ell(144, 70, 16, 24, C.brown, 22)),
-  tree: p(rr(82, 118, 36, 70, 12, C.brown)) + p(circ(62, 88, 40, C.deepGreen) + circ(138, 88, 40, C.deepGreen) + circ(100, 60, 46, C.deepGreen) + circ(100, 104, 40, C.deepGreen), 3),
-  palm: p(line('M96 186Q88 130 108 74', C.brown, 20)) + p(path('M108 72Q64 34 20 74Q66 62 108 72Z', C.deepGreen) + path('M108 72Q100 20 50 20Q88 38 108 72Z', C.green) + path('M108 72Q122 20 172 26Q130 42 108 72Z', C.green) + path('M108 72Q156 42 192 90Q150 68 108 72Z', C.deepGreen)) + p(circ(98, 82, 11, '#8a5a3a') + circ(118, 84, 11, '#8a5a3a'), 1),
-  castle: p(rr(56, 86, 88, 96, 6, '#FBD9E2'), 3) + p(rr(20, 70, 44, 112, 8, C.white) + rr(136, 70, 44, 112, 8, C.white), 2) + p(path('M42 16L70 74H14ZM158 16L186 74H130Z', C.violet)) + p(rr(78, 50, 44, 50, 6, C.white), 1) + p(path('M100 6L128 56H72Z', C.deepPink)) + p(path('M80 182V146Q80 126 100 126Q120 126 120 146V182Z', C.brown), 1) + circ(42, 106, 9, C.deepBlue) + circ(158, 106, 9, C.deepBlue) + circ(100, 78, 8, C.deepBlue),
-  volcano: p(path('M66 50H134L190 178H10Z', '#A9776A'), 3) + p(path('M66 50Q100 62 134 50Q140 76 128 92Q120 74 112 100Q100 122 94 90Q84 70 76 88Q60 74 66 50Z', C.red), 1) + p(circ(84, 28, 15, C.orange) + circ(112, 20, 17, C.red) + circ(100, 40, 14, C.yellow), 1),
-  ferris: p(line('M100 98L56 184M100 98L144 184', C.deepBlue, 11), 1) + p(`<circle cx="100" cy="92" r="66" fill="none" stroke="${C.pink}" stroke-width="10"/>` + line('M100 26V158M34 92H166M54 46L146 138M146 46L54 138', C.pink, 5), 1) + [C.red, C.yellow, C.green, C.blue, C.violet, C.orange, C.red, C.blue].map((c, i) => { const a = i * Math.PI / 4; return p(rr(100 + Math.cos(a) * 66 - 13, 92 + Math.sin(a) * 66 - 11, 26, 26, 9, c), 1) }).join('') + p(circ(100, 92, 13, C.yellow), 1),
-  tent: p(path('M100 30L184 96L172 178H28L16 96Z', C.red), 3) + p(path('M100 30L74 178H46L42 92ZM100 30L126 178H154L158 92Z', C.white), 1) + p(path('M100 100L126 180H74Z', C.ink), 1) + p(path('M100 32V8L128 18L102 26Z', C.yellow), 1),
-  umbrella: p(line('M104 70L82 190', C.white, 9), 1) + p(path('M18 96Q30 24 110 26Q186 34 186 110Q160 92 144 104Q122 84 100 98Q80 82 62 96Q40 82 18 96Z', C.red), 3) + p(path('M110 28Q74 46 62 94Q80 82 100 97Q104 58 110 28ZM112 28Q142 56 144 102Q160 92 184 108Q184 44 112 28Z', C.white), 1),
-  crab: p(line('M50 128L22 146M58 144L36 168M150 128L178 146M142 144L164 168M52 100L34 74M148 100L166 74', C.red, 11), 1) + p(circ(30, 58, 20, C.red) + circ(170, 58, 20, C.red)) + p(ell(100, 122, 60, 42, C.red), 3) + face(116, 20),
-  camera: p(rr(58, 34, 62, 34, 14, C.deepPink)) + p(rr(136, 44, 28, 20, 8, C.yellow), 1) + p(rr(18, 56, 164, 116, 30, C.pink), 3) + p(rr(20, 98, 160, 30, 4, C.white), 1) + p(circ(100, 114, 47, C.white)) + p(circ(100, 114, 35, '#5B4D6E')) + circ(100, 114, 22, '#3a3050') + circ(89, 102, 9, '#fff') + circ(112, 126, 5, '#a99cc6') + p(circ(154, 82, 9, C.yellow), 1),
-  photo: p(rr(38, 26, 126, 148, 10, C.white, 6), 2) + `<g transform="rotate(6 100 100)">${rr(52, 40, 98, 94, 6, C.blue)}<clipPath id="ph"><rect x="52" y="40" width="98" height="94" rx="6"/></clipPath><g clip-path="url(#ph)">${p(circ(101, 142, 44, C.green), 1)}${p(circ(101, 90, 30, C.cream), 1)}${eye(91, 90, 4)}${eye(111, 90, 4)}${smile(101, 98, 6)}</g></g>`,
-  film: p(rr(20, 54, 160, 92, 12, '#5B4D6E')) + [34, 62, 90, 118, 146].map((x) => rr(x, 62, 16, 12, 4, C.cream) + rr(x, 126, 16, 12, 4, C.cream)).join('') + rr(32, 82, 40, 36, 5, C.pink) + rr(80, 82, 40, 36, 5, C.yellow) + rr(128, 82, 40, 36, 5, C.blue),
-  printer: p(rr(52, 22, 96, 60, 8, C.white), 1) + p(rr(20, 66, 160, 84, 24, C.blue), 3) + p(rr(46, 112, 108, 12, 6, C.deepBlue), 1) + p(rr(56, 116, 88, 66, 8, C.white)) + rr(68, 124, 64, 40, 4, C.yellow) + `<path transform="translate(86 130) scale(.14)" d="${heartD}" fill="${C.red}"/>` + p(circ(154, 90, 7, C.green), 1),
-  album: p(rr(30, 30, 140, 142, 16, C.green), 3) + p(rr(30, 30, 26, 142, 10, C.deepGreen), 1) + p(rr(70, 62, 84, 74, 8, C.white), 1) + `<path transform="translate(84 68) scale(.28)" d="${heartD}" fill="${C.deepPink}"/>`,
-  palette: p(path('M100 28Q180 30 180 100Q178 128 146 122Q120 118 124 146Q126 174 92 172Q22 162 22 98Q26 32 100 28Z', C.cream), 3) + p(circ(62, 84, 15, C.red) + circ(98, 60, 15, C.yellow) + circ(138, 78, 15, C.blue) + circ(62, 126, 15, C.green), 1),
-  house: p(path('M100 28L180 98H20Z', C.red), 3) + p(rr(40, 92, 120, 82, 12, C.cream)) + p(rr(82, 118, 36, 56, 10, C.brown), 1) + circ(110, 148, 4, C.yellow),
-  again: p(line('M154 74A62 62 0 1 0 162 112', C.deepBlue, 24)) + p(path('M168 40V88H120Z', C.deepBlue)),
-  frame: p(rr(30, 22, 140, 158, 14, C.yellow), 3) + rr(48, 40, 104, 122, 8, C.white) + p(path('M52 158L84 104L108 136L124 116L148 158Z', C.green), 1) + p(circ(122, 72, 14, C.red), 1),
-  picture: p(rr(18, 36, 164, 128, 20, C.white), 3) + rr(32, 50, 136, 100, 10, C.blue) + p(path('M36 146L78 88L110 128L130 106L164 146Z', C.green), 1) + p(circ(134, 76, 13, C.yellow), 1),
-  child: p(circ(46, 84, 20, '#7A5140') + circ(154, 84, 20, '#7A5140')) + p(circ(100, 84, 56, '#7A5140'), 3) + p(path('M44 200Q48 142 100 142Q152 142 156 200Z', C.yellow)) + p(ell(100, 96, 46, 44, '#FFDCC0'), 2) + p(path('M54 88Q60 46 100 46Q140 46 146 88Q120 78 104 60Q88 82 54 88Z', '#7A5140'), 1) + face(100, 19),
-  phone: p(rr(52, 16, 96, 168, 20, '#5B4D6E'), 3) + rr(62, 34, 76, 124, 8, C.cream) + p(circ(100, 96, 27, C.red)) + p(circ(100, 171, 6, C.cream), 1),
+  // ── 메뉴가 되는 그림 ──
+  camera: [P('M62 60L70 34L122 33L131 60Z'), F('M66 57L73 38L119 37L127 57Z', C.cream), P(r(28, 46, 24, 15)), F(r(148, 47, 22, 13), C.orange), F('M17 62L184 60L186 163L15 165Z', C.blue), P('M17 62L184 60L184.500 82L16.500 84Z'), P(o(100, 116, 45)), F(o(100, 116, 36), C.night), F(o(100, 116, 21), C.sea), P(o(90, 105, 6)), F(r(142, 90, 28, 16), C.yellow), L('M30 72H56M30 77H48', 0.7), P(o(165, 73, 5)), L('M28 92V150M34 92V152', 0.6), L('M16 84C2 100 2 150 14 182M185 82C198 104 197 148 188 184', 0.9)],
+  picture: [P('M22 38L178 34L181 160L20 163Z'), F('M32 47L169 44L170 110L31 112Z', C.blue, { shade: false, line: false }), F(o(136, 66, 12), C.yellow), F('M31 118C54 84 76 88 94 112C112 82 142 80 170 114L171 151L31 153Z', C.green, { line: false }), L('M31 118C54 84 76 88 94 112M94 112C112 82 142 80 170 114'), P('M62 130L62 150L84 149L84 129L73 117Z'), F('M59 131L73 116L87 130Z', C.red), L('M120 140V124M114 128Q120 116 126 128Z')],
+  frame: [F('M24 20L177 17L180 182L21 185Z', C.wood), P('M44 40L157 38L159 162L42 164Z'), L('M24 20L44 40M177 17L157 38M180 182L159 162M21 185L42 164', 0.9), F(o(100, 92, 25, 27), C.skin), L('M75 88C72 58 128 56 125 88C112 82 98 78 92 70C88 82 82 86 75 88'), ...eyes(100, 94, 9, 2.2), smile(100, 103, 5), F('M62 162C62 132 80 122 100 122C122 122 138 132 140 161Z', C.pink), L('M30 60C32 90 29 120 31 150M168 50C170 80 167 110 170 140', 0.6)],
+  pencils: [F('M38 178L30 66L42 34L56 65L62 176Z', C.pink), P('M30 66L42 34L56 65Z'), F('M37 47L42 34L48 46Z', C.red), F('M76 184L74 58L88 24L101 58L102 184Z', C.yellow), P('M74 58L88 24L101 58Z'), F('M82 39L88 24L94 39Z', C.orange), F('M118 180L130 64L146 34L156 68L143 184Z', C.blue), P('M130 64L146 34L156 68Z'), F('M139 47L146 34L151 49Z', C.night), L('M46 68L50 174M88 60V182M143 68L131 180', 0.6)],
+  album: [P('M40 30L168 26L178 38L176 172L46 176Z'), L('M168 26L164 160L46 176M44 34L165 30M42 38L164 35', 0.7), F('M30 40L156 37L160 172L32 178Z', C.green), F('M30 40L48 39L51 177L32 178Z', C.deep), P(r(72, 68, 64, 54, -2)), F(heart(104, 97, 17), C.pink), L('M74 140H134M82 148H124', 0.7)],
+  printer: [P('M62 20L138 18L140 72L60 72Z'), L('M74 34H124M74 44H118', 0.6), F('M22 70L176 67C184 90 184 124 178 144L24 146C16 122 16 92 22 70Z', C.blue), P('M46 112L154 110L155 118L46 120Z'), P('M56 116L145 115L150 184L52 186Z'), F('M66 124L137 123L140 164L63 165Z', C.yellow, { shade: false }), F(heart(101, 143, 13), C.red), P(o(158, 86, 5)), F(o(142, 86, 4), C.orange)],
+  envelope: [P('M52 34L142 28L150 116L58 120Z', {}), F('M60 42L135 37L139 88L63 92Z', C.blue, { shade: false }), F('M62 90C74 66 86 74 96 84C110 66 124 70 138 86L139 88L63 92Z', C.green, { shade: false }), F('M20 78L180 76L183 172L18 174Z', C.cream), L('M20 78L100 132L180 76M18 174L78 118M183 172L122 118'), F(heart(100, 134, 14), C.red)],
+  house: [P('M40 90L160 88L162 178L38 180Z'), F('M22 94L98 26L182 90Z', C.red), F('M132 50L132 26L150 26L150 66Z', C.orange), F('M84 180V132Q100 118 116 132V179Z', C.wood), P(o(110, 156, 2.4)), F(r(52, 108, 22, 22), C.yellow), L('M63 108V130M52 119H74'), F(r(127, 108, 22, 22), C.yellow), L('M138 108V130M127 119H149'), L('M150 18C142 10 158 6 152 -2M20 182C70 178 130 184 184 180', 0.8)],
+  heartphoto: [P(r(26, 40, 78, 98, -9)), F(r(36, 50, 58, 60, -9), C.blue, { shade: false }), F(o(66, 82, 15), C.skin), ...eyes(66, 82, 5, 1.6), P(r(92, 56, 78, 98, 7)), F(r(102, 66, 58, 60, 7), C.cream, { shade: false }), F(heart(132, 97, 20), C.red)],
+  gear: [{ ...P(Array.from({ length: 9 }, (_, i) => [[-0.2, 58], [-0.14, 78], [0.14, 78], [0.2, 58]].map(([a, d]) => { const t = (i / 9) * Math.PI * 2 + a * 1.05; return `${n(100 + Math.cos(t) * d)} ${n(100 + Math.sin(t) * d)}` }).join('L')).join('L').replace(/^/, 'M') + 'Z') }, F(o(100, 100, 24), C.grey), L(o(100, 100, 42), 0.7)],
+  phone: [P('M56 16L146 14L148 184L54 186Z'), F('M64 34L138 33L139 160L63 161Z', C.cream, { shade: false }), F(o(101, 98, 25), C.red), L('M90 25H112M98 173H106', 1.2)],
+  notebook: [P('M40 28L170 24L173 178L42 182Z'), L('M62 58H150M62 80H152M62 102H148M62 124H128', 0.7), L([40, 62, 84, 106, 128, 150].map((y) => `M50 ${y}C24 ${y - 12} 24 ${y + 12} 42 ${y + 6}`).join(''), 1), F('M128 160L170 98L182 106L140 168L124 174Z', C.yellow), P('M128 160L140 168L124 174Z')],
+  stopwatch: [P(r(88, 18, 24, 18)), F('M150 44L164 56L156 66L142 54Z', C.grey), F(o(100, 112, 70, 69), C.yellow), P(o(100, 112, 54)), L('M100 112L100 74M100 112L128 124', 1.6), L('M100 62V70M150 112H142M100 162V154M50 112H58', 1)],
+  // ── 작은 표시 ──
+  next: [L('M28 104C66 98 118 106 168 100', 1.5), L('M126 62C140 76 156 90 170 100C154 110 140 126 128 142', 1.5)],
+  prev: [L('M172 104C134 98 82 106 32 100', 1.5), L('M74 62C60 76 44 90 30 100C46 110 60 126 72 142', 1.5)],
+  up: [L('M100 170C104 130 97 80 100 34M62 74C76 60 90 46 100 32C110 48 126 62 140 74', 1.5)], down: [L('M100 30C104 70 97 120 100 166M62 126C76 140 90 154 100 168C110 152 126 138 140 126', 1.5)],
+  check: [L('M36 104C54 118 70 138 82 158C104 110 134 70 170 38', 1.9, { ink: '#B7604F' })], close: [L('M46 44C78 78 120 122 156 158M156 42C122 78 80 120 44 156', 1.5)],
+  pause: [F('M60 40L84 39L85 160L59 161Z', C.orange), F('M116 40L141 39L142 160L115 161Z', C.orange)], play: [F('M58 34L160 98L60 166Z', C.green)],
+  zoom: [P(o(84, 82, 52)), L('M122 120L172 172M128 116L178 166', 1.6), L('M84 58V108M60 82H108', 1.3)], plus: [L('M100 36C102 80 98 120 100 164M36 100C80 98 120 102 164 99', 1.6)], minus: [L('M36 100C80 98 120 102 164 99', 1.6)],
+  full: [L('M36 80V38H82M118 38H164V80M164 120V164H120M80 164H36V120', 1.5)], undo: [L('M74 44C56 58 42 72 32 84C50 94 62 104 78 122M34 84C100 72 168 76 168 122C168 156 128 162 96 160', 1.5)],
+  trash: [P('M52 66L148 64L140 176L62 178Z'), L('M36 60C80 56 130 60 166 56M84 56V40H118V55M82 84L86 160M101 84V160M119 84L115 160', 1.2)],
+  turn: [L('M160 116C152 160 90 176 58 140C28 100 58 48 108 50C124 50 140 58 152 70M158 34C158 50 158 62 154 74C140 76 128 74 116 74', 1.5)], turnBack: [L('M40 116C48 160 110 176 142 140C172 100 142 48 92 50C76 50 60 58 48 70M42 34C42 50 42 62 46 74C60 76 72 74 84 74', 1.5)],
+  again: [L('M160 116C152 160 90 176 58 140C28 100 58 48 108 50C124 50 140 58 152 70M158 34C158 50 158 62 154 74C140 76 128 74 116 74', 1.5), F(r(70, 88, 66, 46), C.blue), F(r(90, 78, 24, 10), C.yellow), P(o(103, 111, 16)), F(o(103, 111, 9), C.night)],
+  pen: [F('M46 152L132 42L158 62L72 172L38 180Z', C.yellow), P('M46 152L72 172L38 180Z')], share: [P('M52 92L148 90L150 172L50 174Z'), L('M100 128C102 96 98 66 100 30M70 58C82 50 92 40 100 28C110 40 120 50 132 58', 1.4)], down2: [L('M100 28C102 66 98 96 100 126M70 98C82 106 92 116 100 128C110 116 120 106 132 98M40 130V170H162V130', 1.4)],
+  eraser: [F('M34 118L112 54L168 104L92 168Z', C.pink), F('M34 118L62 95L120 145L92 168Z', C.blue), L('M30 176C70 172 120 178 170 174', 0.8)],
+  starline: [L(starLine(100, 104, 62, 0.1), 1.2)], sparkle: [L('M100 30V78M100 122V170M30 100H78M122 100H170M58 58L78 78M142 58L124 76', 1.1)],
+  scribble: [L('M18 112C44 58 60 72 52 130C78 60 96 66 88 134C112 62 132 70 124 130C144 74 160 78 158 118C164 104 174 100 184 104', 1.1)],
+  tape: [{ ...F('M20 84L178 70L182 112L24 128Z', C.yellow, { op: 0.8, wash: 0.5, shade: false, line: false }) }, L('M20 84L25 94L20 104L26 114L24 128M178 70L183 80L177 92L184 102L182 112', 0.7)],
+  // ── 스티커 ──
+  heart: [F(heart(100, 100, 78), C.red)], star: [F(star(100, 106, 82, 38), C.yellow)],
+  rainbow: [K('M22 146A78 78 0 0 1 178 146', C.red, 14), K('M37 146A63 63 0 0 1 163 146', C.orange, 13), K('M51 146A49 49 0 0 1 149 146', C.yellow, 13), K('M65 146A35 35 0 0 1 135 146', C.green, 13), K('M79 146A21 21 0 0 1 121 146', C.blue, 13), L('M14 146A86 86 0 0 1 186 146M87 146A13 13 0 0 1 113 146', 0.8)],
+  flower: [stem(), leaf(120, 152, -28), ...petals(6, 34, 25, 18, C.pink), F(o(100, 84, 17), C.yellow)], daisy: [stem(), leaf(80, 156, 208), ...petals(9, 36, 22, 10, 'paper'), F(o(100, 84, 16), C.orange)],
+  tulip: [stem('M100 100V190'), leaf(80, 152, 60), leaf(120, 150, -60), F('M62 44C74 52 80 60 84 68C88 50 94 40 101 32C108 42 114 52 118 68C122 58 130 50 140 44C148 92 132 112 100 113C68 112 54 92 62 44Z', C.red), L('M84 68C82 84 88 100 98 112M118 68C120 84 114 100 104 112', 0.7)],
+  crown: [F('M30 62L66 100L99 36L134 99L171 58L156 154L44 156Z', C.yellow), L('M46 136L158 133', 0.9), F(o(100, 116, 9, 11), C.red), F(o(68, 120, 6), C.blue), F(o(132, 118, 6), C.blue), P(o(29, 58, 7)), P(o(99, 31, 7)), P(o(172, 54, 7))],
+  ribbon: [F('M92 104L64 170L84 160L100 174L106 108Z', C.pink), F('M108 104L142 168L118 160L104 172Z', C.pink), F('M92 96C58 54 26 52 24 74C22 100 24 126 34 136C52 138 78 118 94 108Z', C.pink), F('M108 95C142 54 174 52 177 74C180 98 176 126 166 135C148 138 122 118 107 108Z', C.pink), F('M88 86L114 85L116 116L87 117Z', C.red), L('M42 78C56 88 72 94 84 98M160 78C146 88 130 94 118 98', 0.7)],
+  glasses: [F(o(54, 104, 36, 34), C.blue, { op: 0.45, base: false, shade: false }), F(o(147, 103, 36, 35), C.blue, { op: 0.45, base: false, shade: false }), K(o(54, 104, 36, 34), C.red, 7), K(o(147, 103, 36, 35), C.red, 7), K('M89 98Q100 88 112 97', C.red, 6)],
+  sunglasses: [F('M18 78L92 76C94 112 82 134 54 134C28 134 16 110 18 78Z', C.night), F('M108 76L184 78C186 110 174 134 148 134C120 134 106 112 108 76Z', C.night), L('M92 84Q100 78 108 84', 2), L('M34 90L48 88M126 90L140 88', 1.4, { ink: '#e8e4da' })],
+  partyhat: [F('M100 34L152 160Q100 178 48 161Z', C.blue), K('M84 76L122 88', C.yellow, 9), K('M69 114L138 126', C.yellow, 9), F(star(100, 28, 24, 11, 8), C.pink)], strawhat: [F('M10 136C40 118 160 116 190 134C172 164 28 166 10 136Z', C.cream), F('M50 132C46 72 78 54 100 56C130 54 154 74 150 131C118 142 80 142 50 132Z', C.cream), K('M52 126C84 136 118 136 149 125', C.red, 13), L('M66 80C90 74 116 74 136 82M58 100C84 94 120 94 144 100', 0.6)],
+  santahat: [F('M36 132C46 62 92 34 130 48C164 60 172 86 178 112L158 114C152 96 146 90 138 90C150 104 158 118 160 134Z', C.red), P(o(170, 124, 17)), P('M22 126C60 118 130 118 170 128C178 142 174 156 166 160C120 152 70 152 28 160C16 152 14 136 22 126Z')],
+  bunnyears: horn(P(o(64, 96, 24, 74, -12)), F(o(65, 102, 11, 52, -12), C.pink, { line: false }), P(o(137, 95, 24, 75, 12)), F(o(136, 102, 11, 52, 12), C.pink, { line: false })),
+  catears: [F('M20 156C24 104 30 64 40 44C66 62 84 92 92 124C64 126 40 138 20 156Z', C.orange), F('M38 124C40 98 44 82 48 74C60 86 70 100 74 114Z', C.pink, { line: false }), F('M181 156C178 104 170 62 161 43C134 62 116 92 108 124C136 126 160 138 181 156Z', C.orange), F('M163 124C160 98 158 82 153 74C140 86 130 100 126 114Z', C.pink, { line: false })],
+  bear: [F(o(48, 52, 22), C.brown), F(o(153, 51, 23), C.brown), F(o(48, 54, 10), C.cream, { line: false }), F(o(153, 53, 10), C.cream, { line: false }), F(o(100, 108, 74, 68), C.brown), P(o(101, 130, 27, 21)), F(o(101, 121, 8, 6), C.ink), smile(101, 131, 7), ...eyes(100, 104, 30, 4)],
+  rabbit: [P(o(72, 50, 16, 46, -8)), P(o(129, 49, 16, 46, 9)), F(o(72, 54, 7, 30, -8), C.pink, { line: false }), F(o(129, 53, 7, 30, 9), C.pink, { line: false }), P(o(100, 126, 66, 58)), ...blush(100, 142, 38), ...eyes(100, 122, 24, 4), L('M96 134L104 134L100 139ZM100 139V146', 0.9), smile(100, 146, 6)],
+  cat: [F('M34 104L40 38L84 62Z', C.orange), F('M166 104L161 38L116 62Z', C.orange), F(o(100, 112, 74, 64), C.orange), ...eyes(100, 108, 30, 4), L('M95 122L105 122L100 128ZM24 118L56 122M24 136L56 132M176 118L144 122M176 136L144 132', 0.9), smile(94, 129, 6), smile(106, 129, 6), K('M100 52V72M84 55V70M116 55V70', C.brown, 5)],
+  dog: [P(o(100, 108, 68, 64)), F('M44 62C22 62 14 110 26 140C42 144 50 110 52 82Z', C.brown), F('M156 62C178 62 188 110 175 140C158 144 150 110 148 82Z', C.brown), F(o(132, 92, 20, 23), C.wood, { line: false }), ...eyes(100, 98, 30, 4), F(o(100, 122, 11, 8), C.ink), L('M100 130V140'), smile(93, 139, 7), smile(107, 139, 7)],
+  panda: [F(o(46, 50, 22), C.ink), F(o(154, 50, 22), C.ink), P(o(100, 108, 76, 68)), F(o(67, 104, 17, 22, 20), C.ink, { line: false }), F(o(133, 104, 17, 22, -20), C.ink, { line: false }), P(o(70, 100, 5), { line: false }), P(o(130, 100, 5), { line: false }), F(o(100, 124, 8, 6), C.ink), smile(100, 134, 7)],
+  chick: [L('M96 44C90 30 100 26 101 40C106 24 116 32 106 45'), F(o(100, 112, 68, 66), C.yellow), F('M36 104C20 112 16 134 28 142C38 138 42 126 42 116Z', C.yellow), F('M164 104C180 112 184 134 172 142C162 138 158 126 158 116Z', C.yellow), ...eyes(100, 102, 26, 4), F('M88 112L113 111L101 126Z', C.orange), ...blush(100, 122, 42)],
+  dino: [F('M46 66L58 36L74 56L92 28L106 54L126 34L132 62Z', C.orange), F('M34 98C34 62 60 48 96 50C140 46 158 64 162 92C186 94 192 112 186 128C178 146 160 148 142 146L62 148C40 144 34 126 34 98Z', C.green), dot(112, 88, 5), L('M174 106L175 108M118 128C140 138 164 134 182 122', 1), F(o(62, 94, 7), C.deep, { line: false }), F(o(76, 118, 5), C.deep, { line: false }), F(o(52, 118, 5), C.deep, { line: false })],
+  brachio: [F('M46 176V134C44 108 72 98 100 100C112 92 114 74 116 56C118 30 136 22 156 26C178 32 180 56 164 64C152 66 146 66 146 80C146 104 142 128 138 142L138 176L118 176L114 152L72 153L68 177Z', C.sea), F('M47 134C32 142 18 152 10 172C32 170 52 162 62 150Z', C.sea), dot(152, 44, 3.4), L('M160 54C166 55 171 53 174 49', 0.9), F(o(78, 122, 6), C.night, { line: false }), F(o(98, 130, 5), C.night, { line: false }), F(o(116, 116, 5), C.night, { line: false })],
+  bubble: [P('M36 38C80 32 130 34 168 40C186 60 186 110 168 134C140 142 120 140 98 140L62 174L68 140C52 140 40 138 32 132C14 108 16 60 36 38Z'), F(heart(100, 88, 24), C.pink)], bubbleHi: [P('M36 38C80 32 130 34 168 40C186 60 186 110 168 134C160 140 150 140 140 140L144 172L104 140C80 142 50 142 32 132C14 108 16 60 36 38Z'), F(o(84, 106, 13, 10, -20), C.ink), F(o(126, 98, 13, 10, -20), C.ink), L('M96 104L94 60L138 52L138 96M94 66L138 58', 1.8)],
+  happy: [...face(C.yellow), ...eyes(100, 92, 26, 5), smile(100, 114, 24), ...blush(100, 114, 46)], laugh: [...face(C.yellow), L('M60 94C66 80 76 80 82 94M118 94C124 80 134 80 141 94', 1.3), F('M66 112L136 111C132 146 116 154 100 154C82 153 68 140 66 112Z', C.red), ...blush(100, 112, 54)],
+  love: [...face(C.yellow), F(heart(70, 90, 18), C.red), F(heart(131, 90, 18), C.red), smile(100, 122, 22)], wink: [...face(C.yellow), dot(74, 92, 5), L('M116 94C122 86 136 86 144 95', 1.3), smile(100, 116, 22), ...blush(100, 114, 48)], surprise: [...face(C.yellow), ...eyes(100, 88, 28, 5), P(o(100, 130, 12, 16))], cool: [...face(C.yellow), F('M36 80L94 80C94 104 84 116 66 116C46 116 36 102 36 80Z', C.ink), F('M106 80L164 80C164 102 154 116 136 116C116 116 106 104 106 80Z', C.ink), L('M94 84H106', 2), smile(104, 132, 16)],
+  fish: [F('M144 100C160 80 172 70 186 64C178 92 178 108 187 138C172 130 158 120 144 100Z', C.orange), F('M22 102C44 52 116 46 150 98C120 154 48 152 22 102Z', C.orange), P('M96 60C112 84 112 118 98 143C88 142 82 140 80 140C94 118 94 84 80 62Z'), dot(52, 92, 4), smile(38, 112, 5), L('M118 88L126 92M118 104L128 104', 0.8)],
+  whale: [F('M150 108C156 84 144 66 128 52C146 48 160 54 166 68C174 52 188 48 198 58C188 82 180 98 176 118Z', C.sea), F('M14 114C14 72 46 58 84 60C126 62 142 88 148 106C158 112 170 112 178 110C174 148 146 164 96 164C40 164 16 146 14 114Z', C.sea), P('M22 134C60 144 100 146 146 136C132 156 112 162 90 162C56 162 32 154 22 134Z'), L('M52 142L56 158M72 145L75 161M94 146L95 162M114 145L113 160', 0.6), dot(54, 110, 4), L('M78 50C78 36 70 28 58 30M80 50C82 34 92 28 102 32', 1, { ink: '#6f93b5' })],
+  octopus: [F('M44 96C40 44 72 26 100 26C132 26 160 48 156 98C158 126 184 132 188 154C178 170 166 154 154 144C156 164 154 182 142 184C130 180 134 160 126 146C122 166 112 186 100 186C88 184 82 164 78 146C70 162 72 182 58 184C46 180 46 162 48 144C36 156 24 170 12 156C16 134 42 126 44 96Z', C.violet), ...eyes(100, 86, 20, 4), smile(100, 102, 8), ...blush(100, 102, 36)],
+  shell: [F('M100 164C52 158 26 118 28 84C36 50 66 38 100 36C136 38 166 52 173 84C174 118 148 158 100 164Z', C.pink), L('M100 160V40M92 158C74 120 64 86 62 50M108 158C126 120 136 86 139 50M84 158C58 130 42 108 34 72M116 158C142 130 158 108 167 74', 0.8)], starfish: [F(star(100, 104, 80, 38), C.orange), L('M100 60L100 90M62 92L88 100M138 92L112 100M78 144L92 118M122 144L108 118', 0.7)],
+  coral: [K('M100 184C96 150 104 120 100 88', C.red, 15), K('M100 136C70 126 62 100 66 62M66 96C54 88 46 78 42 64M100 120C130 110 142 90 140 48M140 82C152 78 160 70 166 58M100 92C92 74 90 60 92 40', C.red, 10)], seaweed: [K('M82 186C60 156 100 122 78 90C64 66 88 48 80 26', C.deep, 13), K('M122 186C146 160 108 136 126 108C136 92 122 82 126 66', C.green, 11)],
+  air: [L(o(100, 100, 66), 1, { ink: '#6f93b5' }), L('M58 82C62 66 72 58 86 54', 0.9, { ink: '#6f93b5' })],
+  cake: [F('M24 104L176 102L174 174L28 176Z', C.cream), F('M20 108C22 86 32 80 48 80L152 78C172 80 180 90 178 108C166 130 154 110 146 118C136 134 126 112 116 120C104 136 94 114 84 120C72 134 62 112 54 118C42 132 28 128 20 108Z', C.pink), F(r(62, 44, 10, 36), C.blue), F(r(95, 40, 10, 39), C.yellow), F(r(129, 44, 10, 35), C.green), F('M67 40C60 30 66 24 68 16C74 26 74 32 67 40Z', C.orange), F('M100 36C93 26 99 20 101 12C107 22 107 28 100 36Z', C.orange), F('M134 40C127 30 133 24 135 16C141 26 141 32 134 40Z', C.orange), L('M36 152C70 146 130 148 166 150', 0.7)],
+  gift: [F('M34 90L168 88L166 178L36 180Z', C.blue), F('M26 70L175 67L176 92L27 95Z', C.blue), F('M90 69L112 68L113 178L91 179Z', C.yellow), F('M100 66C78 26 46 30 50 52C56 68 78 68 100 66Z', C.yellow), F('M102 66C122 24 156 28 152 51C146 67 124 68 102 66Z', C.yellow)],
+  balloon: balloon(C.red), balloonB: balloon(C.blue), balloonY: balloon(C.yellow),
+  xmastree: [F(r(88, 156, 24, 30), C.brown), F('M100 84C120 116 146 142 170 160C126 166 74 166 30 161C58 140 82 114 100 84Z', C.deep), F('M100 54C116 82 134 104 154 120C120 126 80 126 46 121C68 104 86 82 100 54Z', C.deep), F('M100 26C110 48 122 66 138 82C114 86 86 86 62 83C80 66 92 48 100 26Z', C.deep), F(o(72, 144, 6), C.red), F(o(112, 140, 6), C.yellow), F(o(84, 104, 5), C.yellow), F(o(120, 108, 5), C.red), F(star(100, 22, 18, 8), C.yellow)],
+  snowman: [P(o(100, 140, 50, 46)), P(o(100, 72, 35, 34)), ...eyes(100, 66, 11, 3.2), F('M99 74L128 80L99 83Z', C.orange), K('M68 102C88 112 114 112 133 101M122 106L132 136', C.red, 12), F('M74 40L78 12L124 12L127 40Z', C.night), L('M60 42C84 36 118 36 142 42', 2.2), dot(100, 132, 3), dot(100, 152, 3), L('M50 126L18 104M24 108L18 92M150 126L182 102M176 106L184 92', 1.3)],
+  snowflake: [L(Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3, q = (d, t) => `${n(100 + Math.cos(a + t) * d)} ${n(100 + Math.sin(a + t) * d)}`; return `M100 100L${q(74, 0)}M${q(66, 0.3)}L${q(46, 0)}L${q(66, -0.3)}` }).join(''), 1.4, { ink: '#6f93b5' })],
+  leaf: [F('M100 22C156 60 164 120 100 176C38 122 44 60 100 22Z', C.green), L('M100 40V194M100 78L76 62M100 78L126 62M100 108L66 90M100 108L134 90M100 138L74 122M100 138L126 122', 0.8)],
+  mushroom: [P('M80 108C82 134 78 156 72 172C92 180 112 180 130 172C122 154 120 134 122 108Z'), F('M22 112C24 60 62 32 100 34C142 34 176 62 178 110C140 126 62 126 22 112Z', C.red), P(o(66, 80, 12)), P(o(112, 62, 10)), P(o(144, 92, 9)), ...eyes(101, 140, 9, 2.6)],
+  cloud: [P(cloud), L('M60 118C72 112 84 114 92 120M118 108C128 104 138 106 144 112', 0.6)], cloudB: [F(cloud, C.blue, { op: 0.6 })],
+  sun: [K(Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6, d = i % 2 ? 84 : 92; return `M${n(100 + Math.cos(a) * 62)} ${n(100 + Math.sin(a) * 62)}L${n(100 + Math.cos(a) * d)} ${n(100 + Math.sin(a) * d)}` }).join(''), C.orange, 5), F(o(100, 100, 50), C.yellow)],
+  moon: [F(o(100, 100, 74, 73), C.yellow), F('M88 28C52 34 26 62 26 100C27 138 54 168 90 173C62 148 54 126 55 100C55 74 64 50 88 28Z', C.ink), ...eyes(112, 94, 15, 3), L(starLine(76, 138, 7) + starLine(142, 58, 6) + starLine(138, 146, 6), 0.6)],
+  planet: [F(o(100, 100, 52), C.violet), L('M56 82C84 94 116 88 146 72M52 108C84 120 122 114 150 96', 0.7), K('M56 124C22 142 10 160 24 164C52 168 122 130 160 96C188 70 196 48 176 46C168 46 160 50 148 58', C.orange, 8)],
+  earth: [F(o(100, 100, 72), C.blue), F('M58 52C78 36 102 44 102 60C98 80 80 84 74 100C58 96 48 72 58 52Z', C.green), F('M118 96C146 86 164 100 156 122C146 146 132 158 120 152C108 136 106 108 118 96Z', C.green), F('M50 122C66 118 78 130 72 150C60 144 52 134 50 122Z', C.green)],
+  rocket: [F('M82 158C86 176 94 186 100 194C108 184 116 172 118 158Z', C.orange), F('M68 104C46 122 38 142 40 168L74 146Z', C.red), F('M132 104C154 122 162 142 160 168L126 146Z', C.red), P('M100 12C140 44 146 104 128 156L72 157C54 104 60 44 100 12Z'), F('M100 12C118 26 128 44 133 64L67 65C72 44 82 26 100 12Z', C.red), F(o(100, 98, 18), C.blue), L(o(100, 98, 24), 0.7), L('M100 130V156', 0.8)],
+  ufo: [F('M62 92C62 40 138 40 138 91Z', C.blue, { op: 0.6 }), F('M14 112C32 80 168 78 187 110C168 146 34 148 14 112Z', C.violet), F(o(50, 114, 7), C.yellow), F(o(84, 122, 7), C.yellow), F(o(118, 122, 7), C.yellow), F(o(152, 113, 7), C.yellow), ...eyes(100, 74, 11, 3)],
+  footprint: [F(o(100, 126, 38, 34), C.brown), F(o(58, 76, 13, 19, -20), C.brown), F(o(100, 60, 13, 20), C.brown), F(o(142, 76, 13, 19, 20), C.brown)],
+  tree: [F('M86 188C90 160 90 140 86 118L114 118C112 140 112 160 118 188Z', C.brown), F('M100 14C130 10 148 30 148 48C178 52 184 92 160 106C150 130 118 132 100 124C78 134 48 128 42 106C14 94 20 54 50 48C52 28 72 12 100 14Z', C.green), L('M70 60C78 52 88 54 92 62M112 84C120 76 132 78 136 86M66 94C74 88 84 90 88 98', 0.7)],
+  palm: [F('M92 186C90 146 96 108 106 76L118 78C110 112 108 150 112 187Z', C.wood), L('M92 164L112 160M93 142L111 138M97 120L111 116M101 100L114 97', 0.7), F('M110 76C82 44 46 46 18 78C52 66 82 70 110 76Z', C.deep), F('M110 76C98 36 72 18 42 22C76 38 94 54 110 76Z', C.green), F('M110 76C118 34 146 18 178 26C146 40 126 56 110 76Z', C.green), F('M110 76C142 48 178 60 194 94C166 78 138 72 110 76Z', C.deep), F(o(102, 84, 8), C.brown), F(o(120, 86, 8), C.brown)],
+  castle: [P('M56 90H146V180H56Z'), P('M20 72L62 70L62 182L18 183Z'), P('M138 70L181 72L183 182L138 182Z'), F('M12 74L41 16L70 72Z', C.blue), F('M130 72L160 16L190 74Z', C.blue), P(r(78, 54, 46, 46)), F('M70 56L101 4L132 55Z', C.pink), F('M82 182V146C84 128 118 128 120 146V181Z', C.wood), F(r(34, 98, 13, 20), C.yellow), F(r(154, 98, 13, 20), C.yellow), F(r(95, 68, 12, 17), C.yellow), L('M41 16V2L56 7L41 11M160 16V2L175 7L160 11', 0.9), L('M28 134H50M30 142H46M146 140H172M64 116H74M126 112H138', 0.6)],
+  volcano: [F('M70 52L134 50C146 100 168 146 192 180L8 182C34 146 56 100 70 52Z', C.brown), F('M70 52C90 60 116 58 134 50C138 74 142 84 132 96C124 100 124 80 116 82C108 86 112 116 100 116C90 114 96 86 86 84C78 84 80 100 70 98C62 86 66 70 70 52Z', C.red), P(o(86, 28, 14, 12)), P(o(112, 18, 17, 14)), P(o(102, 38, 12, 9))],
+  ferris: [L('M100 92L58 184M100 92L144 184M44 184H158', 1.4), L(o(100, 92, 66) + o(100, 92, 58), 0.9), L('M100 28V156M36 92H164M55 47L145 137M145 47L55 137', 0.8), ...[C.red, C.yellow, C.green, C.blue, C.pink, C.orange, C.violet, C.blue].map((c, i) => { const a = (i * Math.PI) / 4; return F(r(100 + Math.cos(a) * 64 - 11, 92 + Math.sin(a) * 64 - 8, 22, 20), c) }), F(o(100, 92, 9), C.yellow)],
+  tent: [P('M100 32L186 98L170 178L30 180L14 98Z'), F('M100 32L14 98L30 180L58 179L48 92Z', C.red), F('M100 32L186 98L170 178L142 179L152 92Z', C.red), F('M100 104C96 130 84 160 74 179L126 179C116 160 104 130 100 104Z', C.night), L('M100 32V6'), F('M100 6L126 14L100 24Z', C.yellow)],
+  umbrella: [L('M106 72L84 192M109 72L88 192', 1), F('M16 98C24 44 66 22 110 26C158 30 188 66 188 112C170 96 154 98 144 108C130 90 112 90 100 100C84 86 70 88 60 99C46 88 30 88 16 98Z', C.red), P('M110 26C80 44 64 70 60 99C70 88 84 86 100 100C102 72 104 48 110 26Z'), P('M110 26C134 48 144 76 144 108C154 98 170 96 188 112C186 70 156 32 110 26Z')],
+  crab: [L('M52 128L22 144M58 142L36 166M150 128L178 144M142 142L164 166M54 102L36 76M148 102L166 76', 1.6, { ink: '#a8554d' }), F('M38 78C16 74 14 46 32 40C32 52 40 54 46 44C58 54 54 74 38 78Z', C.red), F('M164 78C186 74 188 46 170 40C170 52 162 54 156 44C144 54 148 74 164 78Z', C.red), F(o(100, 122, 60, 38), C.red), L('M86 88V76M114 88V76'), dot(86, 74, 4), dot(114, 74, 4), smile(100, 122, 11)],
+  photo: [P(r(42, 24, 118, 146, 5)), F(r(54, 38, 94, 92, 5), C.blue, { shade: false }), F(o(104, 84, 23, 24), C.skin), L('M81 80C80 54 128 54 127 82C116 76 104 74 98 66C94 76 88 78 81 80'), ...eyes(104, 86, 8, 2), smile(104, 95, 5), F('M66 132C68 112 86 108 102 108C122 108 138 114 140 126L142 129Z', C.yellow)],
+  film: [F('M14 60L186 52L190 138L18 146Z', C.ink), ...[0, 1, 2].map((i) => F(r(32 + i * 51, 78 - i * 2.4, 40, 40, -3), [C.pink, C.yellow, C.blue][i], { shade: false })), ...[0, 1, 2, 3, 4, 5].flatMap((i) => [P(r(26 + i * 27, 65 - i * 1.3, 13, 7, -3), { line: false }), P(r(28 + i * 27, 127 - i * 1.3, 13, 7, -3), { line: false })])],
+  child: [F('M42 200C44 156 66 142 100 142C136 142 156 158 160 200Z', C.grey, { op: 0.8 }), P(o(100, 92, 46, 47)), L('M54 88C48 34 152 32 146 90C130 84 110 78 98 62C90 78 72 86 54 88', 1), ...eyes(100, 98, 15, 3), smile(100, 114, 7), F(o(46, 98, 12), C.grey), F(o(156, 98, 12), C.grey)],
 }
-export const at = (name, x, y, s = 1, rot = 0, flip = false, op = 1) =>
-  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${flip ? -s : s} ${s}) translate(-100 -100)"${op < 1 ? ` opacity="${op}"` : ''}>${S[name]}</g>`
-export { p, circ, ell, rr, path, line, starD }
+export const at = (name, x, y, s = 1, rot = 0, flip = false, op) => {
+  const a = (rot * Math.PI) / 180, c = Math.cos(a) * s, q = Math.sin(a) * s, fx = flip ? -1 : 1
+  return S[name].map((it) => ({ ...it, ...(op && { op, base: false }), m: [c * fx, q * fx, -q, c, x - 100 * (c * fx - q), y - 100 * (q * fx + c)] }))
+}
+export { starLine, heart as heartPath, star as starPath }

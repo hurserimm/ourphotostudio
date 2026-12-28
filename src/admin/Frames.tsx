@@ -1,15 +1,16 @@
 import { useMemo, useRef, useState } from 'react'
-import { allFrames } from '../lib/catalog.ts'
-import { library, removeCustom, saveFrame, settingsStore, updateSettings, type CustomFrame } from '../lib/db.ts'
+import { allFrames, saveList } from '../lib/catalog.ts'
+import { library, saveFrame, settingsStore, updateSettings, type CustomFrame } from '../lib/db.ts'
 import { frameLayout, type Frame } from '../lib/frames.ts'
 import { findHoles } from '../lib/holes.ts'
 import type { Rect } from '../lib/layout.ts'
 import { makeCanvas, randomId, shrinkImage } from '../lib/util.ts'
 import { FrameCanvas, fitStyle } from '../ui/FrameCanvas.tsx'
-import { Button, Confirm, Icon, Modal } from '../ui/kit.tsx'
+import { Button, Modal, Round } from '../ui/kit.tsx'
+import { useRemoval } from './Backgrounds.tsx'
 import { OrderList, Row, Section, Segments, Slider, Text, Toggle, Upload } from './parts.tsx'
 
-function Thumb({ frame }: { frame: Frame }) {
+export function FrameThumb({ frame }: { frame: Frame }) {
   const s = settingsStore.use()
   const layout = useMemo(() => frameLayout(frame, s.cuts, s.fourLayout), [frame, s.cuts, s.fourLayout])
   return <span className="fitbox block size-full"><span className="block" style={fitStyle(layout)}><FrameCanvas frame={frame} layout={layout} width={140} /></span></span>
@@ -49,8 +50,8 @@ function FrameEditor({ start, onClose }: { start: CustomFrame; onClose: () => vo
             <div ref={box} className="absolute inset-0 touch-none" onPointerMove={move} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}>
               {f.slots.map((r, i) => (
                 <div key={i} onPointerDown={(e) => { setSel(i); box.current!.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, from: r, resize: (e.target as HTMLElement).dataset.resize === '1' } }}
-                  className={`absolute grid cursor-move place-items-center border-4 text-4xl ${i === sel ? 'border-pinkd bg-pink/30' : 'border-dashed border-skyd bg-sky/20'}`} style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}>
-                  {i + 1}<i data-resize="1" className="absolute -right-3 -bottom-3 size-9 cursor-nwse-resize rounded-full border-4 border-white bg-pinkd shadow" />
+                  className={`absolute grid cursor-move place-items-center border-4 text-4xl ${i === sel ? 'border-sund bg-sun/40' : 'border-dashed border-soft bg-sky/20'}`} style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}>
+                  {i + 1}<i data-resize="1" className="absolute -right-3 -bottom-3 size-9 cursor-nwse-resize rounded-full border-4 border-white bg-sund" />
                 </div>
               ))}
             </div>
@@ -66,42 +67,45 @@ function FrameEditor({ start, onClose }: { start: CustomFrame; onClose: () => vo
           <Toggle label="하단 문구 넣기" on={f.footer} onChange={(footer) => set({ footer })} />
           {f.footer && <><Slider label="문구 높이" min={0.05} max={0.95} value={f.footerY} onChange={(footerY) => set({ footerY })} /><label className="flex items-center gap-3 text-xl">글자 색<input type="color" className="h-11 w-16" value={f.color} onChange={(e) => set({ color: e.target.value })} /></label></>}
           {error && <p role="alert" className="text-lg text-danger">{error}</p>}
-          <Button color="pink" icon="check" disabled={!f.name.trim()} onClick={() => saveFrame(f).then(onClose, () => setError('저장하지 못했어요. 저장 공간을 확인해 주세요.'))}>저장하기</Button>
+          <Button icon="check" disabled={!f.name.trim()} onClick={() => saveFrame(f).then(onClose, () => setError('저장하지 못했어요. 저장 공간을 확인해 주세요.'))}>저장하기</Button>
         </div>
       </div>
     </Modal>
   )
 }
 
-export function FramesTab() {
-  const s = settingsStore.use(), lib = library.use(), f = s.footer
+export function AddFrame() {
+  const s = settingsStore.use()
   const [edit, setEdit] = useState<CustomFrame | null>(null)
-  const [gone, setGone] = useState<Frame | null>(null)
-  const foot = (p: Partial<typeof f>) => updateSettings({ footer: { ...f, ...p } })
   const open = async ([file]: File[]) => {
     const { blob, w, h, canvas } = await shrinkImage(file, 2400, 'image/png')
     const k = 200 / Math.max(w, h), small = makeCanvas(w * k, h * k), c = small.getContext('2d')!
     c.drawImage(canvas, 0, 0, small.width, small.height)
     const holes = findHoles(c.getImageData(0, 0, small.width, small.height).data, small.width, small.height)
-    setEdit({ id: randomId(), name: file.name.replace(/\.[^.]+$/, '').slice(0, 14) || '새 액자', blob, w, h, slots: [1, 2, 4].includes(holes.length) ? holes : defaults(s.cuts), footer: false, footerY: 0.92, color: '#4a3a35' })
+    setEdit({ id: randomId(), name: file.name.replace(/\.[^.]+$/, '').slice(0, 14) || '새 액자', blob, w, h, slots: [1, 2, 4].includes(holes.length) ? holes : defaults(s.cuts), footer: false, footerY: 0.92, color: '#45423d' })
   }
+  return <><Upload accept="image/png" onFiles={open}>액자 더하기</Upload>{edit && <FrameEditor start={edit} onClose={() => setEdit(null)} />}</>
+}
+export function FramesTab() {
+  const s = settingsStore.use(), lib = library.use(), f = s.footer, removal = useRemoval('frames')
+  const [edit, setEdit] = useState<CustomFrame | null>(null)
+  const foot = (p: Partial<typeof f>) => updateSettings({ footer: { ...f, ...p } })
   return <>
     <Section title="액자 하단 글자">
       <Text label="하단 문구" value={f.text} placeholder="예: 봄 소풍 기념" max={24} onChange={(text) => foot({ text })} />
       <Toggle label="사진관 이름 표시" on={f.showStudio} onChange={(showStudio) => foot({ showStudio })} />
-      <Toggle label="학급명 표시" note={s.className ? s.className : '사진관 설정에서 학급명을 먼저 적어 주세요.'} on={f.showClass} onChange={(showClass) => foot({ showClass })} />
+      <Toggle label="학급명 표시" note={s.className ? s.className : '‘사진관’에서 학급명을 먼저 적어 주세요.'} on={f.showClass} onChange={(showClass) => foot({ showClass })} />
       <Toggle label="촬영 날짜 표시" on={f.showDate} onChange={(showDate) => foot({ showDate })} />
     </Section>
     <Section title="액자 목록" note={`사진이 보일 곳이 투명한 PNG 그림을 올리면 칸을 자동으로 찾아요. 직접 올린 액자는 칸 수가 지금 설정(${s.cuts}컷)과 같을 때만 아이들에게 보여요.`}>
-      <Upload accept="image/png" onFiles={open}>액자 올리기</Upload>
-      <OrderList items={allFrames(s, lib)} onChange={(frames) => updateSettings({ frames })} picture={(v) => <Thumb frame={v} />}
+      <AddFrame />
+      <OrderList items={allFrames(s, lib)} onChange={(v) => saveList('frames', v)} picture={(v) => <FrameThumb frame={v} />} onRemove={removal.ask}
         extra={(v) => v.custom ? (
-          <div className="flex items-center gap-1"><div className="min-w-0 flex-1"><span className="block truncate text-xl">{v.name}</span><span className="text-base text-soft">{v.custom.slots.length}컷</span></div>
-            <button type="button" aria-label={`${v.name} 고치기`} className="grid size-11 place-items-center" onClick={() => { const { url: _, ...rest } = v.custom!; setEdit(rest) }}><Icon name="pen" /></button>
-            <button type="button" aria-label={`${v.name} 지우기`} className="grid size-11 place-items-center text-danger" onClick={() => setGone(v)}><Icon name="trash" /></button></div>
+          <div className="flex items-center"><div className="min-w-0 flex-1"><span className="block truncate text-2xl">{v.name}</span><span className="note text-sm text-soft">{v.custom.slots.length}컷</span></div>
+            <Round icon="pen" label={`${v.name} 고치기`} className="size-10" onClick={() => { const { url: _, ...rest } = v.custom!; setEdit(rest) }} /></div>
         ) : undefined} />
+      {removal.view}
     </Section>
     {edit && <FrameEditor start={edit} onClose={() => setEdit(null)} />}
-    {gone && <Confirm pic="frame" text={`‘${gone.name}’ 액자를 지울까요?`} yes="지우기" no="그대로 두기" onNo={() => setGone(null)} onYes={() => { void removeCustom('frames', gone.id); setGone(null) }} />}
   </>
 }

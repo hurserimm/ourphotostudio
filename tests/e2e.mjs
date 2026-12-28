@@ -56,11 +56,14 @@ async function open(settings, { viewport = { width: 1280, height: 800 }, deny = 
   }
   const shot = async (n) => {
     await page.waitForFunction(() => [...document.images].every((i) => i.complete || i.loading === 'lazy') && [...document.querySelectorAll('canvas:not(.invisible)')].every((c) => c.width !== 300))
+    await settle(page)
     await page.screenshot({ path: join(out, `${n}.png`) })
   }
   const tap = (name) => page.getByRole('button', { name, exact: true }).first().click()
   return { page, ctx, shot, tap }
 }
+/** 화면을 넘기는 움직임이 끝날 때까지 기다립니다. */
+const settle = (page) => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity))
 /** 이미지의 비율 좌표에서 색을 읽습니다. */
 const pixels = (page, selector, spots) => page.evaluate(async ([sel, pts]) => {
   const el = document.querySelector(sel), w = el.naturalWidth || el.width, h = el.naturalHeight || el.height
@@ -129,10 +132,10 @@ const tests = {
     await shot('06-decorate')
     await tap('완성하기')
     await page.getByTestId('final').waitFor()
-    const p = await pixels(page, '[data-testid=final]', [[0.3, 0.6], [0.3, 0.21]])
+    const p = await pixels(page, '[data-testid=final]', [[0.3, 0.6], [0.325, 0.2]])
     assert.deepEqual([p.w, p.h], [1200, 1800])
-    assert.ok(p.c[0][2] > 200 && p.c[0][0] < 100, `그림이 최종본에 있어야 함 ${p.c[0]}`)
-    assert.ok(p.c[1][0] > 180 && p.c[1][2] < 170, `왕관이 최종본에 있어야 함 ${p.c[1]}`)
+    assert.ok(p.c[0][2] > 170 && p.c[0][0] < 140, `그림이 최종본에 있어야 함 ${p.c[0]}`)
+    assert.ok(p.c[1][0] > 215 && p.c[1][1] > 200 && p.c[1][2] < 215, `왕관이 최종본에 있어야 함 ${p.c[1]}`)
     const [file] = await Promise.all([page.waitForEvent('download'), tap('사진 저장하기')])
     assert.match(file.suggestedFilename(), /^우리반사진관_\d{8}_\d{6}\.jpg$/)
     await file.saveAs(join(out, 'final.jpg'))
@@ -218,6 +221,8 @@ const tests = {
   async '선생님 설정: 비밀번호, 저장 유지, 앨범, 사용자 액자, 인쇄'() {
     const { page, shot, tap, ctx } = await open({ ...fast, cuts: 1, shots: 1, features: { voice: false, print: true, decorate: false } })
     const enter = async () => {
+      await page.getByRole('button', { name: /선생님 설정/ }).waitFor()
+      await settle(page)
       const g = await page.getByRole('button', { name: /선생님 설정/ }).boundingBox()
       await page.mouse.move(g.x + 20, g.y + 20)
       await page.mouse.down()
@@ -231,9 +236,36 @@ const tests = {
     await enter()
     await type('2468')
     await type('2468')
-    await page.getByText('선생님 설정').waitFor()
+    await page.getByText('선생님의 사진관').waitFor()
+    assert.equal(new URL(page.url()).pathname, '/teacher')
+    const card = (t) => page.getByRole('group', { name: t }).locator('output').innerText()
+    assert.deepEqual([await card('타이머'), await card('찍는 횟수'), await card('고르는 사진')], ['바로', '1번', '1장'])
+    await tap('고르는 사진 늘리기')
+    await tap('타이머 늘리기')
+    assert.deepEqual([await card('타이머'), await card('찍는 횟수'), await card('고르는 사진')], ['3초', '2번', '2장'], '고르는 사진보다 적게 찍을 수 없음')
+    await tap('타이머 줄이기')
+    await page.locator('.scroll').evaluate((e) => e.scrollTo(0, 0))
+    await shot('12a-teacher-top')
+    const size = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 844 })
+    assert.ok(await page.evaluate(() => { const e = document.querySelector('.scroll'); return e.scrollWidth <= e.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth }), '휴대폰 너비에서 옆으로 넘치지 않아야 함')
+    await shot('12c-teacher-phone')
+    await page.getByRole('button', { name: '배경', exact: true }).click({ trial: true, timeout: 3000 }) // 다른 버튼에 가려지지 않아야 함
+    await page.setViewportSize(size)
+    await tap('심플 블랙 지우기')
+    await tap('지우기')
+    await page.getByRole('switch', { name: '심플 블랙 보이기' }).waitFor({ state: 'detached' })
+    await tap('바닷속 지우기')
+    await tap('그대로 두기')
+    await page.waitForTimeout(400)
+    await shot('12-teacher')
+    await tap('지운 기본 액자 되돌리기')
+    await page.getByRole('switch', { name: '심플 블랙 보이기' }).waitFor()
+    await tap('심플 블랙 지우기')
+    await tap('지우기')
+    await page.getByRole('button', { name: '사진관', exact: true }).click()
     await page.getByLabel('학급명', { exact: true }).fill('햇살반')
-    await shot('12-admin')
+    await shot('12b-admin')
     await page.getByRole('button', { name: '촬영', exact: true }).click()
     await page.getByRole('radio', { name: '4컷' }).click()
     assert.equal(await page.getByRole('radio', { name: '4', exact: true }).getAttribute('aria-checked'), 'true')
@@ -262,7 +294,10 @@ const tests = {
     await page.getByRole('button', { name: '기기 연결' }).click()
     await shot('16-admin-devices')
     await page.reload()
+    await page.locator('dialog').getByText('숫자 비밀번호를 눌러 주세요.').waitFor() // 주소를 알아도 비밀번호가 필요함
+    await tap('닫기')
     await tap('사진 찍기')
+    assert.equal(await page.getByRole('button', { name: '심플 블랙' }).count(), 0, '지운 액자는 새로고침 뒤에도 보이지 않아야 함')
     await page.getByRole('button', { name: '보라 액자' }).click()
     await tap('다음')
     await live(page)

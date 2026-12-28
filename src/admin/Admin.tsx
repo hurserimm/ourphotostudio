@@ -2,36 +2,38 @@ import { useState } from 'react'
 import { library, setAsset, settingsStore, updateSettings } from '../lib/db.ts'
 import { shotsToTake, summary, type Cuts, type Feature, type Settings } from '../lib/settings.ts'
 import { shrinkImage, toggleFullscreen } from '../lib/util.ts'
-import { Button, Pic } from '../ui/kit.tsx'
+import { Button, Icon } from '../ui/kit.tsx'
 import { PinDialog } from '../ui/PinDialog.tsx'
 import { AlbumTab } from './Album.tsx'
 import { BackgroundsTab } from './Backgrounds.tsx'
 import { DevicesTab } from './Devices.tsx'
 import { FramesTab } from './Frames.tsx'
+import { OverviewTab } from './Overview.tsx'
 import { Row, Section, Segments, Slider, Text, Toggle, Upload } from './parts.tsx'
 
 const TABS = [
-  ['studio', 'house', '사진관'], ['shoot', 'camera', '촬영'], ['bg', 'picture', '배경'], ['frame', 'frame', '액자'],
-  ['features', 'star', '기능'], ['devices', 'phone', '기기 연결'], ['album', 'album', '앨범'],
+  ['overview', 'notebook', '한눈에'], ['shoot', 'stopwatch', '촬영'], ['frame', 'frame', '액자'], ['bg', 'picture', '배경'],
+  ['features', 'pencils', '기능'], ['devices', 'phone', '기기 연결'], ['album', 'album', '앨범'], ['studio', 'house', '사진관'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
 export function Admin({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>('studio')
+  const [tab, setTab] = useState<Tab>('overview')
   const { storageOk } = library.use()
-  const View = { studio: StudioTab, shoot: ShootTab, bg: BackgroundsTab, frame: FramesTab, features: FeaturesTab, devices: DevicesTab, album: AlbumTab }[tab]
+  const View = { overview: OverviewTab, studio: StudioTab, shoot: ShootTab, bg: BackgroundsTab, frame: FramesTab, features: FeaturesTab, devices: DevicesTab, album: AlbumTab }[tab]
   return (
-    <main className="screen felt">
-      <header className="flex items-center justify-between px-5 py-3"><h1 className="text-3xl">선생님 설정</h1><Button color="pink" icon="check" onClick={onClose}>끝내기</Button></header>
-      <div className="flex min-h-0 flex-1 max-md:flex-col">
-        <nav className="scroll flex shrink-0 gap-2 px-4 pb-3 md:w-52 md:flex-col max-md:overflow-x-auto" aria-label="설정 메뉴">
-          {TABS.map(([id, pic, name]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)} className={`flex shrink-0 items-center gap-3 rounded-2xl px-3 py-2 text-xl ${tab === id ? 'bg-pink ring-3 ring-pinkd' : 'bg-cream/80'}`}><Pic name={pic} className="size-10" />{name}</button>)}
+    <main className="screen animate-page origin-left">
+      <header className="flex items-start justify-between gap-6 px-8 pt-4 max-md:flex-col max-md:gap-1 max-md:px-4">
+        <h1 className="pt-3 text-4xl font-light tracking-[0.08em] max-md:mb-5 max-md:pt-0 max-md:text-3xl">선생님의 사진관</h1>
+        <nav className="flex max-w-full gap-1 overflow-x-auto overflow-y-hidden pb-2" aria-label="설정 메뉴">
+          {TABS.map(([id, pic, name]) => <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)} className={`draw flex w-20 shrink-0 flex-col items-center text-xl leading-tight whitespace-nowrap ${tab === id ? 'ruled pb-3' : 'opacity-60'}`}><Icon name={pic} className="size-14 max-md:size-11" />{name}</button>)}
         </nav>
-        <div className="scroll min-h-0 flex-1 px-4 pb-10 select-text">
-          <div className="mx-auto flex max-w-5xl flex-col gap-5">
-            {!storageOk && <p role="alert" className="rounded-2xl bg-white p-4 text-xl text-danger">이 브라우저에 저장할 수 없어요. 시크릿 모드인지, 저장 공간이 남아 있는지 확인해 주세요. 지금 바꾼 설정은 창을 닫으면 사라져요.</p>}
-            <View />
-          </div>
+        <Button pic="camera" onClick={onClose} className="max-md:absolute max-md:top-1 max-md:right-2 max-md:[zoom:0.6]">끝내기</Button>
+      </header>
+      <div className="scroll min-h-0 flex-1 px-8 pt-4 pb-16 select-text max-md:px-4">
+        <div key={tab} className="animate-pop mx-auto flex max-w-5xl flex-col gap-12">
+          {!storageOk && <p role="alert" className="note text-lg text-danger">이 브라우저에 저장할 수 없어요. 시크릿 모드인지, 저장 공간이 남아 있는지 확인해 주세요. 지금 바꾼 설정은 창을 닫으면 사라져요.</p>}
+          <View />
         </div>
       </div>
     </main>
@@ -44,7 +46,7 @@ function StudioTab() {
   const image = (name: 'logo' | 'homeBg', label: string, max: number, type: string) => (
     <Row label={label}>
       <div className="flex flex-wrap items-center gap-3">
-        {lib[name] && <><img src={lib[name]} alt="" className="h-16 rounded-lg" /><Button color="cream" icon="trash" onClick={() => void setAsset(name, null)}>빼기</Button></>}
+        {lib[name] && <><img src={lib[name]} alt="" className="h-16" /><Button icon="trash" onClick={() => void setAsset(name, null)}>빼기</Button></>}
         <Upload onFiles={async ([f]) => setAsset(name, (await shrinkImage(f, max, type)).blob)}>그림 고르기</Upload>
       </div>
     </Row>
@@ -59,9 +61,9 @@ function StudioTab() {
     </Section>
     <Section title="화면과 보호">
       <Toggle label="놀이를 시작할 때 전체 화면으로" on={s.fullscreen} onChange={(fullscreen) => updateSettings({ fullscreen })} />
-      {document.fullscreenEnabled && <Row label="지금 전체 화면 켜고 끄기"><Button color="cream" icon="full" onClick={() => toggleFullscreen()}>전체 화면</Button></Row>}
+      {document.fullscreenEnabled && <Row label="지금 전체 화면 켜고 끄기"><Button icon="full" onClick={() => toggleFullscreen()}>전체 화면</Button></Row>}
       <Slider label="자리를 비우면 처음으로 돌아가기" note="다음 친구에게 이전 사진이 보이지 않게 해요." min={0} max={15} step={1} value={s.idleMinutes} show={s.idleMinutes ? `${s.idleMinutes}분 뒤` : '사용 안 함'} onChange={(idleMinutes) => updateSettings({ idleMinutes })} />
-      <Row label="관리자 비밀번호"><Button color="cream" onClick={() => setPin(true)}>바꾸기</Button></Row>
+      <Row label="관리자 비밀번호"><Button onClick={() => setPin(true)}>바꾸기</Button></Row>
     </Section>
     {pin && <PinDialog renew onClose={() => setPin(false)} onOk={() => setPin(false)} />}
   </>
@@ -73,7 +75,7 @@ function ShootTab() {
   const custom = ![0, 3, 5, 10].includes(s.timer)
   const feature = (k: Feature, v: boolean) => updateSettings((x) => ({ features: { ...x.features, [k]: v } }))
   return <>
-    <div className="flex items-center gap-4 rounded-3xl bg-sun p-4 text-2xl leading-snug" role="status"><Pic name="film" className="size-16" />{summary(s)}</div>
+    <p className="text-center text-3xl font-light" role="status">{summary(s)}</p>
     <Section title="몇 장을 찍을까요?">
       <Row label="완성 사진 컷 수"><Segments label="컷 수" value={s.cuts} options={[[1, '1컷'], [2, '2컷'], [4, '4컷']]} onChange={(cuts: Cuts) => updateSettings({ cuts, shots: Math.max(cuts, s.shots) })} /></Row>
       {s.cuts === 4 && <Row label="네 컷 모양" note={s.features.frame ? '액자 고르기에서 아이들이 바꿀 수도 있어요.' : undefined}><Segments label="네 컷 모양" value={s.fourLayout} options={[['grid', '2×2'], ['strip', '세로로 길게']]} onChange={(fourLayout) => updateSettings({ fourLayout })} /></Row>}
@@ -101,9 +103,9 @@ function ShootTab() {
 
 const FEATURE_TEXT: [Feature, string, string, string][] = [
   ['background', 'picture', '배경 고르기', '끄면 배경 목록 맨 앞의 그림을 모두 함께 써요.'], ['frame', 'frame', '액자 고르기', '끄면 액자 목록 맨 앞의 액자를 써요.'],
-  ['select', 'heart', '사진 고르기', '끄면 필요한 만큼만 찍고 순서대로 넣어요.'], ['retake', 'again', '다시 찍기', '마음에 들지 않는 사진을 다시 찍어요.'],
-  ['decorate', 'palette', '사진 꾸미기', '스티커와 그림으로 꾸며요.'], ['voice', 'bubble', '음성 안내', '안내 문구를 읽어 줘요.'],
-  ['sfx', 'bubbleHi', '효과음', '단추, 셔터, 완성 소리를 내요.'], ['save', 'album', '사진 저장', '완성 사진을 앨범에 저장해요.'],
+  ['select', 'heartphoto', '사진 고르기', '끄면 필요한 만큼만 찍고 순서대로 넣어요.'], ['retake', 'again', '다시 찍기', '마음에 들지 않는 사진을 다시 찍어요.'],
+  ['decorate', 'pencils', '사진 꾸미기', '스티커와 그림으로 꾸며요.'], ['voice', 'bubble', '음성 안내', '안내 문구를 읽어 줘요.'],
+  ['sfx', 'bubbleHi', '효과음', '단추, 셔터, 완성 소리를 내요.'], ['save', 'envelope', '사진 저장', '완성 사진을 앨범에 저장해요.'],
   ['print', 'printer', '사진 인화', '이 기기에 연결된 프린터로 뽑아요.'], ['remote', 'phone', '원격 촬영', '휴대폰을 리모컨으로 써요. 기기 연결에서 QR코드를 확인하세요.'],
 ]
 function FeaturesTab() {
@@ -112,7 +114,7 @@ function FeaturesTab() {
   return <>
     <Section title="아이들이 쓸 기능" note="끈 기능은 아이들 화면에서 보이지 않아요. 어린 반은 몇 가지만 남겨 단계를 줄여 보세요.">
       {FEATURE_TEXT.map(([k, pic, name, note]) => (
-        <div key={k} className="flex items-center gap-3"><Pic name={pic} className="size-12" /><div className="flex-1"><Toggle label={name} on={s.features[k]} onChange={(v) => set('features', { ...s.features, [k]: v })}
+        <div key={k} className="flex items-center gap-3"><Icon name={pic} className="size-13" /><div className="flex-1"><Toggle label={name} on={s.features[k]} onChange={(v) => set('features', { ...s.features, [k]: v })}
           note={k === 'background' && !s.chroma.on ? '배경 합성이 꺼져 있어 지금은 보이지 않아요. 배경에서 켤 수 있어요.' : note} /></div></div>
       ))}
     </Section>

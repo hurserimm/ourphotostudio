@@ -1,59 +1,32 @@
 import type { CustomFrame, WithUrl } from './db.ts'
 import { coverRect, getLayout, type Layout, type Rect } from './layout.ts'
 import type { Cuts, FourLayout, Settings } from './settings.ts'
-import { dayText, loadImage, makeCanvas, sticker } from './util.ts'
+import { art, dayText, loadImage, makeCanvas, sticker } from './util.ts'
 
-type Paint = (c: CanvasRenderingContext2D, w: number, h: number) => void
 export type Frame = {
   id: string
   name: string
   text?: string
-  paint?: Paint
+  /** 색연필로 칠한 액자 종이(public/art/fr) */
+  paper?: string
   /** 왼쪽 위, 오른쪽 위, 왼쪽 가운데, 오른쪽 가운데, 아래 왼쪽, 아래 오른쪽 */
   deco?: (string | null)[]
-  radius?: number
   custom?: WithUrl<CustomFrame>
 }
-const solid = (color: string): Paint => (c, w, h) => { c.fillStyle = color; c.fillRect(0, 0, w, h) }
-const blend = (...colors: string[]): Paint => (c, w, h) => {
-  const g = c.createLinearGradient(0, 0, w * 0.4, h)
-  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v))
-  c.fillStyle = g
-  c.fillRect(0, 0, w, h)
-}
-const dots = (base: string, dot: string, gap = 80, r = 13): Paint => (c, w, h) => {
-  solid(base)(c, w, h)
-  c.fillStyle = dot
-  for (let y = 0, i = 0; y <= h + gap; y += gap / 2, i++) for (let x = (i % 2) * (gap / 2); x <= w + gap; x += gap) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() }
-}
-const stripes = (colors: string[], size: number, tilt = true): Paint => (c, w, h) => {
-  c.save()
-  if (tilt) { c.translate(w / 2, h / 2); c.rotate(-Math.PI / 4); c.translate(-h, -h) }
-  for (let i = 0; i * size < h * 2; i++) { c.fillStyle = colors[i % colors.length]; c.fillRect(0, i * size, h * 2, size + 1) }
-  c.restore()
-}
-const check = (a: string, b: string, size: number): Paint => (c, w, h) => {
-  solid(a)(c, w, h)
-  c.fillStyle = b
-  c.globalAlpha = 0.5
-  for (let x = 0; x < w; x += size * 2) c.fillRect(x, 0, size, h)
-  for (let y = 0; y < h; y += size * 2) c.fillRect(0, y, w, size)
-  c.globalAlpha = 1
-}
 export const BUILTIN_FRAMES: Frame[] = [
-  { id: 'white', name: '심플 화이트', text: '#4a3a35', paint: solid('#ffffff'), radius: 6 },
-  { id: 'black', name: '심플 블랙', text: '#fff6e4', paint: solid('#26221f'), radius: 6 },
-  { id: 'pink', name: '파스텔 핑크', text: '#a8476a', paint: blend('#ffdbe5', '#ffc3d3'), deco: ['ribbon', null, null, null, 'heart', 'heart'] },
-  { id: 'blue', name: '파스텔 블루', text: '#2f6b97', paint: blend('#d7f0fc', '#afdcf5'), deco: [null, 'cloud', null, null, 'cloud', 'star'] },
-  { id: 'rainbow', name: '무지개', text: '#6b4a3c', paint: stripes(['#ffc2c9', '#ffd9b0', '#fff0b0', '#d3efb6', '#bfe5fa', '#dccbf6'], 100), deco: ['cloud', 'sun', null, null, 'rainbow', 'rainbow'] },
-  { id: 'heart', name: '하트', text: '#ffffff', paint: dots('#f48aa6', '#ffb3c6', 110, 20), deco: ['heart', 'love', 'heart', 'heart', 'heart', 'heart'] },
-  { id: 'star', name: '별', text: '#fff3c4', paint: dots('#3e3a7c', '#8f86d1', 90, 6), deco: ['star', 'moon', 'star', 'planet', 'star', 'star'] },
-  { id: 'flower', name: '꽃', text: '#4f7a3a', paint: check('#e9f6d8', '#cfeaae', 50), deco: ['flower', 'daisy', 'tulip', 'flower', 'daisy', 'flower'] },
-  { id: 'dino', name: '공룡', text: '#3f6b2f', paint: dots('#cfe9a5', '#aed67e', 130, 30), deco: ['leaf', 'volcano', null, 'footprint', 'dino', 'brachio'] },
-  { id: 'sea', name: '바닷속', text: '#ffffff', paint: blend('#7fd8ea', '#3f97cc'), deco: ['air', 'fish', 'shell', 'air', 'whale', 'octopus'] },
-  { id: 'animal', name: '동물', text: '#7a4f2d', paint: check('#ffeccc', '#ffd79a', 60), deco: ['bear', 'rabbit', 'chick', 'panda', 'cat', 'dog'] },
-  { id: 'birthday', name: '생일 축하', text: '#a8476a', paint: dots('#fff3c2', '#ffb8cb', 100, 14), deco: ['partyhat', 'balloon', 'balloonB', 'balloonY', 'cake', 'gift'] },
-  { id: 'xmas', name: '크리스마스', text: '#ffffff', paint: stripes(['#d9545a', '#cf484f'], 60), deco: ['santahat', 'snowflake', 'snowflake', 'gift', 'xmastree', 'snowman'] },
+  { id: 'white', name: '심플 화이트' },
+  { id: 'black', name: '심플 블랙', text: '#fffaf0', paper: 'black' },
+  { id: 'pink', name: '파스텔 핑크', paper: 'pink', deco: ['ribbon', null, null, null, 'heart', 'tulip'] },
+  { id: 'blue', name: '파스텔 블루', paper: 'blue', deco: [null, 'cloud', null, null, 'cloud', 'balloonY'] },
+  { id: 'rainbow', name: '무지개', paper: 'rainbow', deco: ['cloud', 'sun', null, null, 'rainbow', 'cloud'] },
+  { id: 'heart', name: '하트', paper: 'heart', deco: ['heart', null, null, 'heart', 'heart', 'heart'] },
+  { id: 'star', name: '별', text: '#fbf2c4', paper: 'star', deco: ['star', 'moon', null, 'planet', 'rocket', 'star'] },
+  { id: 'flower', name: '꽃', paper: 'flower', deco: ['flower', null, null, 'leaf', 'daisy', 'tulip'] },
+  { id: 'dino', name: '공룡', paper: 'dino', deco: ['leaf', 'volcano', null, null, 'dino', 'brachio'] },
+  { id: 'sea', name: '바닷속', paper: 'sea', deco: [null, 'fish', 'shell', null, 'whale', 'octopus'] },
+  { id: 'animal', name: '동물', paper: 'animal', deco: ['bear', 'rabbit', null, 'chick', 'cat', 'dog'] },
+  { id: 'birthday', name: '생일 축하', paper: 'birthday', deco: ['partyhat', 'balloon', 'balloonB', null, 'cake', 'gift'] },
+  { id: 'xmas', name: '크리스마스', paper: 'xmas', deco: ['santahat', null, null, 'gift', 'xmastree', 'snowman'] },
 ]
 
 export type Placed = { id: string; name: string; x: number; y: number; scale: number; rot: number }
@@ -76,20 +49,21 @@ export function frameLayout(frame: Frame, cuts: Cuts, four: FourLayout): Layout 
 
 export async function prepareFrame(frame: Frame) {
   const names = [...new Set((frame.deco ?? []).filter((v): v is string => !!v))]
-  const [imgs, overlay] = await Promise.all([
+  const [imgs, overlay, paper] = await Promise.all([
     Promise.all(names.map(async (n) => [n, await loadImage(sticker(n))] as const)),
     frame.custom ? loadImage(frame.custom.url) : null,
-    document.fonts.load('40px Jua', '우리반 사진관 2026').catch(() => {}),
+    frame.paper ? loadImage(art(`fr/${frame.paper}`)) : null,
+    document.fonts.load('40px Avocadong', '우리반 사진관 2026').catch(() => {}),
   ])
-  return { deco: new Map(imgs), overlay }
+  return { deco: new Map(imgs), overlay, paper }
 }
 type Prepared = Awaited<ReturnType<typeof prepareFrame>>
 
-function drawText(c: CanvasRenderingContext2D, s: Settings, r: Rect, color: string, date: Date) {
+function drawText(c: CanvasRenderingContext2D, s: Settings, r: Rect, color: string, date: Date, label = false) {
   const f = s.footer
   const big = f.text.trim() || (f.showStudio ? s.studioName : '')
   const small = [f.text.trim() && f.showStudio ? s.studioName : '', f.showClass ? s.className : '', f.showDate ? dayText(date) : ''].filter(Boolean).join('  ·  ')
-  const lines = [big && { t: big, k: 0.3 }, small && { t: small, k: 0.17 }].filter((v) => !!v) as { t: string; k: number }[]
+  const lines = [big && { t: big, k: 0.33 }, small && { t: small, k: 0.2 }].filter((v) => !!v) as { t: string; k: number }[]
   c.fillStyle = color
   c.textAlign = 'center'
   c.textBaseline = 'middle'
@@ -97,11 +71,40 @@ function drawText(c: CanvasRenderingContext2D, s: Settings, r: Rect, color: stri
   if (/^#f/i.test(color)) { c.shadowColor = 'rgb(70 25 45 / 0.55)'; c.shadowBlur = r.h * 0.03 } // 밝은 글자는 무늬 위에서도 읽히게
   const total = lines.reduce((a, l) => a + l.k * 1.35, 0)
   let y = r.y + r.h / 2 - (total * r.h) / 2
+  if (label && lines.length) { // 무늬가 글자를 가리지 않게 종잇조각을 붙이고 그 위에 씁니다
+    const wide = Math.min(r.w, Math.max(...lines.map((l) => { c.font = `${l.k * r.h}px Avocadong, 'Gowun Dodum', sans-serif`; return c.measureText(l.t).width })) + r.h * 0.5)
+    const box = { x: r.x + (r.w - wide) / 2, y: y - r.h * 0.06, w: wide, h: total * r.h + r.h * 0.1 }
+    c.fillStyle = '#fffefb'
+    c.fillRect(box.x, box.y, box.w, box.h)
+    pencilBox(c, box, 9)
+    c.fillStyle = color
+  }
   for (const l of lines) {
     const px = l.k * r.h
-    c.font = `${px}px Jua, sans-serif`
+    c.font = `${px}px Avocadong, 'Gowun Dodum', sans-serif`
     c.fillText(l.t, r.x + r.w / 2, y + px * 0.68, r.w)
     y += px * 1.35
+  }
+  c.restore()
+}
+
+/** 사진 둘레의 살짝 흔들리는 연필선 */
+function pencilBox(c: CanvasRenderingContext2D, r: Rect, seed: number) {
+  let s = seed * 97 + 13
+  const j = (a: number) => (((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1) * a
+  c.save()
+  c.lineCap = 'round'
+  for (const [width, alpha] of [[2.6, 0.75], [1.4, 0.4]]) {
+    const p = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]]
+    c.strokeStyle = `rgb(69 66 61 / ${alpha})`
+    c.lineWidth = width
+    p.forEach(([x, y], i) => {
+      const [u, v] = p[(i + 1) % 4]
+      c.beginPath()
+      c.moveTo(x + j(5), y + j(5))
+      c.bezierCurveTo(x + (u - x) / 3 + j(4), y + (v - y) / 3 + j(4), x + ((u - x) * 2) / 3 + j(4), y + ((v - y) * 2) / 3 + j(4), u + j(5), v + j(5))
+      c.stroke()
+    })
   }
   c.restore()
 }
@@ -114,14 +117,18 @@ type DrawOptions = {
 export function drawFrame(c: CanvasRenderingContext2D, o: DrawOptions) {
   const { frame, layout, prepared, settings } = o
   const { w, h } = layout
-  if (frame.paint) frame.paint(c, w, h)
-  else solid('#ffffff')(c, w, h)
+  c.fillStyle = '#fffefb'
+  c.fillRect(0, 0, w, h)
+  if (prepared.paper) {
+    const p = prepared.paper, r = coverRect(p.naturalWidth, p.naturalHeight, w / h)
+    c.drawImage(p, r.x, r.y, r.w, r.h, 0, 0, w, h)
+  }
   layout.slots.forEach((s, i) => {
     c.save()
     c.beginPath()
-    c.roundRect(s.x, s.y, s.w, s.h, frame.custom ? 0 : (frame.radius ?? 34))
+    c.rect(s.x, s.y, s.w, s.h)
     c.clip()
-    c.fillStyle = ['#ffe1e8', '#dcf1fb', '#fff1c4', '#e2f3cd'][i % 4]
+    c.fillStyle = '#fcfbf7'
     c.fillRect(s.x, s.y, s.w, s.h)
     const img = o.photos[i]
     if (img) {
@@ -129,10 +136,11 @@ export function drawFrame(c: CanvasRenderingContext2D, o: DrawOptions) {
       c.drawImage(img, r.x, r.y, r.w, r.h, s.x, s.y, s.w, s.h)
     } else if (o.placeholder) {
       const k = Math.min(s.w, s.h) * 0.8
-      c.globalAlpha = 0.5
+      c.globalAlpha = 0.8
       c.drawImage(o.placeholder, s.x + (s.w - k) / 2, s.y + s.h - k, k, k)
     }
     c.restore()
+    if (!frame.custom) pencilBox(c, s, i)
   })
   if (prepared.overlay) c.drawImage(prepared.overlay, 0, 0, w, h)
   const u = Math.min(w, 1000) * 0.17
@@ -157,7 +165,7 @@ export function drawFrame(c: CanvasRenderingContext2D, o: DrawOptions) {
   if (!frame.custom || frame.custom.footer) {
     const side = frame.deco?.[4] ? u * 1.2 : 0
     const f = layout.footer
-    drawText(c, settings, { ...f, x: f.x + side, w: f.w - side * 2 }, frame.custom?.color ?? frame.text ?? '#4a3a35', o.date)
+    drawText(c, settings, { ...f, x: f.x + side, w: f.w - side * 2 }, frame.custom?.color ?? frame.text ?? '#45423d', o.date, !!prepared.paper && !frame.text)
   }
 }
 

@@ -1,6 +1,6 @@
 export type Cuts = 1 | 2 | 4
 export type FourLayout = 'grid' | 'strip'
-export type ListItem = { id: string; on: boolean }
+export type ListItem = { id: string; on: boolean; gone?: boolean }
 export type Chroma = { on: boolean; key: string; tolerance: number; strength: number; softness: number; spill: number }
 export type PrintPrefs = {
   paper: '4x6' | 'a4'

@@ -6,8 +6,8 @@ import { AWAY, link, onCommand, publish, type HostState } from '../lib/remote.ts
 import { clearShots, currentFrame, go, session, type Shot } from '../lib/session.ts'
 import { shotsToTake } from '../lib/settings.ts'
 import { hush, sfx, speak } from '../lib/sound.ts'
-import { forgetImage } from '../lib/util.ts'
-import { Button, Checked, Confirm, Pic, Round, Screen } from '../ui/kit.tsx'
+import { art, forgetImage } from '../lib/util.ts'
+import { Button, Checked, Confirm, Icon, Pic, Round, Screen, cardClass } from '../ui/kit.tsx'
 import { LiveView, type LiveHandle } from '../ui/LiveView.tsx'
 
 type Phase = Exclude<HostState['phase'], 'away'>
@@ -108,44 +108,44 @@ export function CaptureScreen() {
       <div className="flex h-full flex-col gap-2 px-3 pb-4">
         <div className="relative min-h-0 flex-1">
           <LiveView ref={live} aspect={slot.w / slot.h} bgUrl={bgUrl} />
-          <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden rounded-[28px]">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden">
             {phase === 'count' && ready && (
               <div className="flex flex-col items-center gap-3" role="timer">
-                <span key={n} className="animate-beat text-[min(46dvh,46vw)] leading-[0.9] text-white [-webkit-text-stroke:6px_#d86a89] [paint-order:stroke_fill] [text-shadow:0_8px_24px_rgb(0_0_0/0.35)]">{n}</span>
-                <span className="flex max-w-[80vw] flex-wrap justify-center gap-2 rounded-full bg-white/75 px-4 py-2">{Array.from({ length: s.timer }, (_, i) => <i key={i} className={`size-6 rounded-full transition-transform duration-300 ${i < n ? 'bg-pinkd' : 'scale-30 bg-line'}`} />)}</span>
+                <span key={n} className="animate-beat text-[min(46dvh,46vw)] leading-[0.9] text-white [-webkit-text-stroke:5px_#393733] [paint-order:stroke_fill]">{n}</span>
+                <span className="flex max-w-[80vw] flex-wrap justify-center gap-2 bg-white/85 px-4 py-2">{Array.from({ length: s.timer }, (_, i) => <Icon key={i} name={i < n ? 'star' : 'starline'} className={`size-9 transition-transform duration-300 ${i < n ? '' : 'scale-50 opacity-50'}`} />)}</span>
               </div>
             )}
             {phase === 'review' && review && (
-              <div className="absolute inset-0 grid place-items-center bg-ivory/85 p-4">
-                <div className="animate-pop relative max-h-full bg-white p-3 pb-10 shadow-xl"><img src={review.url} alt="방금 찍은 사진" className="max-h-[52dvh] max-w-[80vw] object-contain" /><Pic name="star" className="absolute -right-8 -bottom-7 size-24" /></div>
+              <div className="absolute inset-0 grid place-items-center bg-white/90 p-4">
+                <div className="sketch animate-pop relative max-h-full -rotate-2 bg-white p-2 pb-8"><img src={review.url} alt="방금 찍은 사진" className="max-h-[52dvh] max-w-[80vw] object-contain" /><Pic name="tape" className="absolute -top-14 left-1/2 w-32 -translate-x-1/2" /></div>
               </div>
             )}
-            {phase === 'review' && s.flash && <div className="animate-flash absolute inset-0 bg-white" />}
+            {phase === 'review' && s.flash && <><div className="animate-flash absolute inset-0 bg-white" /><img src={art('iris')} alt="" className="animate-iris absolute size-[150vmax] max-w-none" /></>}
             {paused && <Pic name="moon" className="size-48" />}
           </div>
-          <div className="absolute top-3 left-3 flex flex-col gap-3">
+          <div className="absolute top-2 left-2 flex flex-col gap-2 bg-white/85">
             <Round icon="prev" label="이전 화면" onClick={back} disabled={phase === 'snap'} />
             {cam.devices.length > 1 && phase === 'idle' && <Round icon="turn" label="카메라 바꾸기" onClick={switchCamera} />}
           </div>
           <div className="absolute top-3 right-3 flex flex-col items-end gap-3">
-            <p className="rounded-full bg-cream/95 px-4 py-2 text-xl shadow" aria-live="polite">{message}</p>
-            {s.features.remote && remote.remotes > 0 && <p className="flex items-center gap-1 rounded-full bg-cream/95 px-3 py-1 text-lg shadow"><Pic name="phone" className="size-7" />리모컨 연결됨</p>}
+            <p className="bg-white/90 px-3 py-1 text-2xl" aria-live="polite">{message}</p>
+            {s.features.remote && remote.remotes > 0 && <p className="flex items-center gap-1 bg-white/90 px-3 py-1 text-lg"><Pic name="phone" className="size-7" />리모컨 연결됨</p>}
           </div>
-          {problem && <p role="alert" className="absolute inset-x-6 bottom-4 rounded-2xl bg-cream p-3 text-center text-xl text-danger">{problem}</p>}
+          {problem && <p role="alert" className="absolute inset-x-6 bottom-4 bg-white p-3 text-center text-xl text-danger">{problem}</p>}
         </div>
         <div className="flex h-[clamp(76px,15dvh,132px)] shrink-0 items-center gap-3">
           <ol className="grid h-full min-w-0 flex-1 auto-cols-fr grid-flow-col items-center gap-2 max-sm:grid-flow-row max-sm:grid-cols-4" aria-label={`${total}장 중 ${taken}장 찍었어요`}>
             {Array.from({ length: total }, (_, i) => {
               const shot = retake ? (i === 0 ? review : null) : shots[i]
               return (
-                <li key={i} className={`relative grid h-full max-h-28 min-h-0 place-items-center rounded-2xl border-[3px] ${shot ? 'border-white bg-white shadow' : i === taken ? 'border-dashed border-pinkd bg-cream' : 'border-dashed border-[#dcc296] bg-cream/60'}`}>
-                  {shot ? <img src={shot.url} alt="" className="animate-pop size-full rounded-xl object-cover" /> : <span className="text-2xl text-soft">{i + 1}</span>}
+                <li key={i} className={`relative grid h-full max-h-28 min-h-0 place-items-center odd:-rotate-1 even:rotate-1 ${i === taken && !shot ? 'picked' : 'sketch'}`}>
+                  {shot ? <img src={shot.url} alt="" className="animate-pop absolute inset-0 size-full object-cover" /> : <span className="text-2xl text-soft">{i + 1}</span>}
                 </li>
               )
             })}
           </ol>
-          <button type="button" data-testid="shutter" onClick={press} disabled={phase !== 'idle' || held || left === 0} aria-label="사진 찍기" className="clay c-pink grid h-full shrink-0 place-items-center rounded-full px-10 max-sm:px-4"><Pic name="camera" className="h-[clamp(56px,11dvh,100px)] w-auto" /></button>
-          <Round icon={paused ? 'play' : 'pause'} label={paused ? '다시 시작' : '잠깐 멈춤'} color={paused ? 'leaf' : 'cream'} className="size-16" disabled={!canPause} onClick={() => setPaused(!paused)} />
+          <button type="button" data-testid="shutter" onClick={press} disabled={phase !== 'idle' || held || left === 0} aria-label="사진 찍기" className="draw grid h-full shrink-0 place-items-center px-8 max-sm:px-2"><Pic name="camera" className="h-[clamp(72px,15dvh,130px)] w-auto" /></button>
+          <Round icon={paused ? 'play' : 'pause'} label={paused ? '다시 시작' : '잠깐 멈춤'} className="size-16" disabled={!canPause} onClick={() => setPaused(!paused)} />
         </div>
       </div>
       {leaving && <Confirm pic="photo" text="뒤로 가면 찍은 사진이 사라져요. 뒤로 갈까?" yes="뒤로 가기" onNo={() => setLeaving(false)} onYes={() => { clearShots(); go(-1) }} />}
@@ -166,12 +166,12 @@ export function CompareScreen({ oldShot, newShot }: { oldShot: Shot; newShot: Sh
     forgetImage(drop.url)
   }
   return (
-    <Screen step="select" title="어떤 사진이 더 좋아?" footer={<><span /><Button big color="pink" icon="check" onClick={done}>이걸로 할래</Button></>}>
+    <Screen step="select" title="어떤 사진이 더 좋아?" footer={<><span /><Button pic="heartphoto" onClick={done}>이걸로 할래</Button></>}>
       <div className="grid h-full grid-cols-2 gap-6 p-6">
         {[oldShot, newShot].map((x, i) => (
-          <button key={x.id} type="button" aria-pressed={pick === x.id} className={`${cardClassFull(pick === x.id)}`} onClick={() => { sfx.pop(); setPick(x.id) }}>
+          <button key={x.id} type="button" aria-pressed={pick === x.id} className={`relative flex min-h-0 flex-col items-center gap-2 ${cardClass(pick === x.id)}`} onClick={() => { sfx.pop(); setPick(x.id) }}>
             {pick === x.id && <Checked />}
-            <img src={x.url} alt="" className="min-h-0 flex-1 rounded-2xl object-contain" />
+            <img src={x.url} alt="" className="min-h-0 flex-1 object-contain" />
             <span className="text-2xl">{i ? '새로 찍은 사진' : '아까 찍은 사진'}</span>
           </button>
         ))}
@@ -179,4 +179,3 @@ export function CompareScreen({ oldShot, newShot }: { oldShot: Shot; newShot: Sh
     </Screen>
   )
 }
-const cardClassFull = (on: boolean) => `relative flex min-h-0 flex-col gap-2 rounded-3xl bg-cream p-3 shadow-md ${on ? 'ring-[6px] ring-pinkd' : 'ring-2 ring-line'}`

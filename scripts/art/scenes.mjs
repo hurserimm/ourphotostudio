@@ -1,65 +1,49 @@
-import { C, S, at, circ, defs, ell, p } from './shapes.mjs'
-// 1500x1500. 가운데는 아이들이 서는 자리라 비워 두고, 가장자리 위주로 꾸밉니다.
+import { at, C, F, heartPath, K, L, o, P, r, S, starLine, starPath } from './shapes.mjs'
+// 1500x1500. 가운데는 아이들이 서는 자리라 비워 두고, 가장자리 위주로 그립니다.
 const N = 1500
-const felt = (s) => `<g filter="url(#felt)">${s}</g>`
-const fill = (f) => `<rect x="-40" y="-40" width="1580" height="1580" fill="${f}"/>`
-const hill = (d, f) => felt(`<path d="${d} L1560 1560 L-60 1560Z" fill="${f}"/>`)
-const grad = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`
-const scatter = (n, seed, fn) => { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, () => fn(r)).join('') }
-const stars = (n, seed, maxY = N) => scatter(n, seed, (r) => circ(r() * N, r() * maxY, 2 + r() * 6, r() > 0.6 ? '#FFE9A8' : '#ffffff'))
-const scene = (id, stops, body) => `${defs}<defs>${grad('sky' + id, stops)}</defs>${felt(fill(`url(#sky${id})`))}${body}`
+const sky = (...c) => c.map((v, i) => { const h = N / c.length; return F(`M-30 ${i * h - 40}L750 ${i * h - 30}L1530 ${i * h - 40}L1530 ${i === c.length - 1 ? 1540 : (i + 1) * h + 30}L-30 ${i === c.length - 1 ? 1540 : (i + 1) * h + 30}Z`, v, { shade: false, line: false, angle: -0.35 }) })
+const hill = (d, f, x = {}) => F(`${d}L1540 1540L-40 1540Z`, f, { shade: false, angle: -0.5, ...x })
+const mix = (n, seed, fn) => { let s = seed; const q = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({ length: n }, () => fn(q)).flat() }
+const tiny = (n, seed, maxY = N, ink = '#F4E69A') => mix(n, seed, (q) => L(starLine(q() * N, q() * maxY, 8 + q() * 14, q()), 1, { ink, once: true }))
+const grass = (n, seed, y0) => mix(n, seed, (q) => { const x = q() * N, y = y0 + q() * (N - y0); return L(`M${x} ${y}l-6 -22M${x + 8} ${y}l2 -28M${x + 16} ${y}l9 -20`, 0.9, { ink: '#6F8B62', once: true }) })
 
 export const scenes = {
-  space: scene('a', [[0, '#2F2A6B'], [0.6, '#5B4AA3'], [1, '#9A6FC4']],
-    stars(90, 11) + at('planet', 330, 300, 1.7, -8) + at('earth', 1180, 1190, 1.7) + at('rocket', 1170, 330, 1.7, 24) + at('ufo', 330, 1010, 1.3, -10) + at('star', 750, 130, 0.7, 10) + at('star', 270, 640, 0.6, -12) + at('star', 1260, 720, 0.7, 14) + at('moon', 90, 1250, 1.2) + at('planet', 1430, 90, 0.8, 30) + at('star', 460, 1360, 0.8, 8)),
-  moon: scene('b', [[0, '#232455'], [1, '#6460AE']],
-    stars(80, 23, 1000) + at('earth', 1130, 290, 1.6) + at('star', 300, 420, 0.7, -10) + at('star', 700, 150, 0.6, 8) + at('rocket', 280, 800, 2, -6)
-    + hill('M-60 1040Q300 940 750 1020T1560 980', '#D9D2C4') + hill('M-60 1240Q400 1140 800 1230T1560 1190', '#EFE7D6')
-    + [[260, 1370, 90], [820, 1400, 120], [1240, 1310, 80], [1080, 1090, 54], [560, 1130, 46]].map(([x, y, r]) => p(ell(x, y, r, r * 0.4, '#C6BBA8'), 1)).join('') + at('rabbit', 1230, 1080, 1.15) + at('star', 130, 130, 0.7)),
-  sea: scene('c', [[0, '#8FE0EE'], [0.55, '#4FB4DC'], [1, '#3183BE']],
-    `<g opacity=".25" fill="#fff"><path d="M200 -40L420 -40L300 1200L0 1200Z"/><path d="M680 -40L820 -40L900 1100L620 1100Z"/><path d="M1080 -40L1300 -40L1520 1200L1240 1200Z"/></g>`
-    + at('whale', 1120, 300, 2.1) + at('fish', 320, 330, 1.2) + at('fish', 290, 720, 0.9) + at('octopus', 1210, 850, 1.3, 6)
-    + hill('M-60 1270Q400 1190 800 1270T1560 1230', '#F8DDA4') + at('seaweed', 170, 1100, 2) + at('coral', 380, 1200, 1.4) + at('coral', 1360, 1140, 1.7) + at('seaweed', 1130, 1200, 1.4) + at('starfish', 700, 1400, 0.8, 12) + at('shell', 960, 1410, 0.75, -10)
-    + scatter(16, 5, (r) => at('air', r() * N, r() * 1100, 0.12 + r() * 0.35))),
-  dino: scene('d', [[0, '#FFE1A8'], [0.7, '#FFC9A0'], [1, '#F8B78E']],
-    at('sun', 330, 230, 1.3) + at('volcano', 1140, 610, 3.4) + at('cloud', 740, 200, 1) + hill('M-60 860Q300 720 700 850T1560 800', '#B9DB8C') + at('brachio', 290, 800, 3) + at('palm', 90, 860, 2.4) + at('palm', 1390, 850, 2.6)
-    + hill('M-60 1180Q400 1060 850 1160T1560 1110', '#8CC46E') + at('dino', 1180, 1120, 1.7) + at('leaf', 90, 1370, 1.6, -20) + at('leaf', 1420, 1400, 1.6, 18) + at('footprint', 520, 1360, 0.7, 20) + at('footprint', 760, 1420, 0.7, 14)),
-  castle: scene('e', [[0, '#C9B6F0'], [0.6, '#FBCADB'], [1, '#FFE3C9']],
-    at('rainbow', 420, 470, 3.6) + at('castle', 1080, 640, 4.2) + at('cloud', 260, 250, 1.4) + at('cloud', 1330, 190, 1.2) + hill('M-60 1000Q400 900 800 1000T1560 960', '#BEE09B') + hill('M-60 1240Q500 1130 900 1240T1560 1180', '#9ED07F')
-    + at('tree', 200, 950, 1.8) + at('tulip', 340, 1240, 1.1) + at('tulip', 1240, 1250, 1.1) + at('daisy', 160, 1330, 0.7) + at('flower', 1380, 1290, 0.8) + at('star', 700, 160, 0.6) + at('daisy', 560, 1410, 0.6) + at('flower', 960, 1420, 0.6)),
-  flowers: scene('f', [[0, '#A9DDF5'], [1, '#E6F6E9']],
-    at('sun', 1160, 260, 1.5) + at('cloud', 340, 270, 1.6) + at('cloud', 780, 160, 0.9) + hill('M-60 780Q400 650 800 770T1560 720', '#C6E6A0') + hill('M-60 1010Q400 920 900 1010T1560 950', '#A6D681')
-    + [[110, 850, 0.8], [330, 790, 0.6], [1120, 780, 0.65], [1370, 830, 0.8]].map(([x, y, s], i) => at(i % 2 ? 'daisy' : 'flower', x, y, s)).join('')
-    + [[90, 1110, 1.5, 'tulip'], [270, 1050, 1.2, 'daisy'], [1230, 1060, 1.2, 'flower'], [1410, 1110, 1.6, 'tulip'], [180, 1340, 1.5, 'flower'], [440, 1320, 1.2, 'tulip'], [650, 1420, 0.9, 'daisy'], [880, 1410, 0.9, 'flower'], [1080, 1320, 1.3, 'tulip'], [1310, 1360, 1.5, 'daisy']].map(([x, y, s, n]) => at(n, x, y, s)).join('')),
-  forest: scene('g', [[0, '#CDEBD0'], [1, '#EAF5C8']],
-    [[80, 1.9], [400, 1.6], [720, 1.5], [1060, 1.6], [1400, 2]].map(([x, s]) => at('tree', x, 640, s * 1.4, 0, false, 0.55)).join('') + hill('M-60 900Q400 820 800 900T1560 860', '#A8D487') + at('tree', 190, 720, 3.5) + at('tree', 1330, 700, 3.7)
-    + hill('M-60 1190Q500 1090 900 1180T1560 1130', '#7DBB6B') + at('mushroom', 370, 1180, 1.3) + at('mushroom', 230, 1300, 0.9) + at('bear', 1180, 1110, 1.3) + at('rabbit', 420, 910, 0.85) + at('leaf', 720, 1400, 0.8, 40) + at('mushroom', 1390, 1330, 1.2) + at('daisy', 960, 1400, 0.6)),
-  clouds: scene('h', [[0, '#7FC6F0'], [0.6, '#BFE4F8'], [1, '#FDE0EA']],
-    at('sun', 300, 280, 1.4) + at('rainbow', 1080, 480, 3.4) + at('cloud', 760, 160, 1) + at('balloon', 210, 740, 1.4, -6) + at('balloonY', 360, 660, 1.2, 8) + at('balloonB', 1330, 860, 1.3, 6)
-    + [[80, 1090, 2.4], [430, 1150, 2.2], [1110, 1130, 2.4], [1450, 1080, 2.4], [760, 1220, 2.5], [200, 1370, 2.8], [600, 1420, 2.8], [1000, 1410, 2.8], [1380, 1370, 2.8]].map(([x, y, s]) => at('cloud', x, y, s)).join('')),
-  winter: scene('i', [[0, '#8FB9E3'], [1, '#E2F0FA']],
-    hill('M-60 820Q300 700 750 810T1560 760', '#D9E9F6') + at('xmastree', 210, 700, 2.7) + at('xmastree', 1330, 680, 2.9) + at('xmastree', 430, 760, 1.5) + hill('M-60 1090Q400 1000 850 1080T1560 1040', '#F6FAFD') + at('snowman', 1170, 1060, 2) + at('gift', 330, 1160, 1) + hill('M-60 1360Q400 1290 850 1370T1560 1320', '#FFFFFF')
-    + scatter(34, 9, (r) => at('snowflake', r() * N, r() * 1200, 0.15 + r() * 0.35, r() * 60))),
-  park: scene('j', [[0, '#FFC6D5'], [0.7, '#FFE7C6'], [1, '#FFF1D6']],
-    at('cloud', 740, 210, 1.1) + at('ferris', 1090, 560, 4.4) + at('tent', 330, 780, 2.8) + at('balloon', 180, 360, 1.3, -8) + at('balloonB', 320, 300, 1.3, 4) + at('balloonY', 440, 390, 1.1, 10) + hill('M-60 1080Q400 1000 850 1070T1560 1030', '#BFE19A') + hill('M-60 1290Q400 1230 850 1300T1560 1260', '#F5D9A6') + at('tree', 1410, 980, 1.6) + at('balloonB', 1270, 1130, 1.1, 5) + at('star', 700, 90, 0.5) + at('star', 1420, 160, 0.6)),
-  beach: scene('k', [[0, '#8AD3F4'], [0.5, '#D9F2F8'], [1, '#D9F2F8']],
-    at('sun', 330, 250, 1.4) + at('cloud', 1110, 230, 1.6) + at('cloud', 740, 150, 0.8) + hill('M-60 700Q100 670 260 700T580 700T900 700T1220 700T1560 700', '#5DBFE0') + hill('M-60 850Q100 815 260 850T580 850T900 850T1220 850T1560 850', '#86D6EA') + hill('M-60 1010Q400 950 850 1010T1560 980', '#FBE3B0')
-    + at('palm', 1310, 780, 3.4) + at('umbrella', 270, 950, 2.5) + at('crab', 1170, 1190, 1.1) + at('shell', 330, 1330, 0.8, -12) + at('starfish', 1040, 1400, 0.8, 14) + at('shell', 1370, 1370, 0.7, 20) + at('starfish', 620, 1410, 0.6)),
+  space: [...sky('#4a5a80', C.night, '#465070'), ...tiny(46, 11), ...at('planet', 330, 300, 1.8, -8), ...at('earth', 1190, 1190, 1.7), ...at('rocket', 1170, 340, 1.8, 24), ...at('ufo', 320, 1010, 1.4, -10), ...at('star', 750, 130, 0.6, 10), ...at('star', 260, 640, 0.5, -12), ...at('star', 1270, 720, 0.6, 14), ...at('moon', 130, 1310, 1.1), ...at('star', 480, 1370, 0.6, 8)],
+  moon: [...sky(C.night, '#4a5a80'), ...tiny(40, 23, 940), ...at('earth', 1130, 290, 1.6), ...at('star', 300, 420, 0.6, -10), ...at('rocket', 290, 800, 2.1, -6), hill('M-40 1040C300 960 700 1040 1000 1010S1400 970 1540 990', C.grey), hill('M-40 1240C300 1160 800 1260 1540 1190', '#E6E2D6'), ...[[260, 1370, 90], [820, 1410, 120], [1240, 1330, 80], [1060, 1100, 50], [560, 1140, 44]].map(([x, y, q]) => F(o(x, y, q, q * 0.36), C.grey)), ...at('rabbit', 1230, 1080, 1.15)],
+  sea: [...sky('#B9D3DF', '#9CB7D5', C.sea), ...mix(16, 3, (q) => L(`M${q() * N} ${q() * 1100}q30 -16 60 0t60 0`, 1, { ink: '#f4f8fa', once: true })), ...at('whale', 1110, 300, 2.2), ...at('fish', 320, 340, 1.2), ...at('fish', 280, 730, 0.9), ...at('octopus', 1210, 850, 1.4, 6), hill('M-40 1270C300 1200 900 1290 1540 1230', C.cream), ...at('seaweed', 170, 1110, 2.1), ...at('coral', 390, 1200, 1.4), ...at('coral', 1360, 1140, 1.7), ...at('seaweed', 1130, 1210, 1.3), ...at('starfish', 700, 1410, 0.8, 12), ...at('shell', 960, 1410, 0.75, -10), ...mix(12, 5, (q) => at('air', q() * N, q() * 1050, 0.15 + q() * 0.3))],
+  dino: [...sky(C.cream, '#F2DDBB'), ...at('sun', 330, 230, 1.4), ...at('volcano', 1140, 600, 3.5), ...at('cloud', 740, 200, 1.1), hill('M-40 860C300 740 700 860 1540 800', '#BFCDA6'), ...at('brachio', 300, 800, 3), ...at('palm', 90, 880, 2.4), ...at('palm', 1390, 860, 2.6), hill('M-40 1180C400 1080 850 1190 1540 1110', C.green), ...grass(26, 8, 1220), ...at('dino', 1170, 1130, 1.8, 0, true), ...at('leaf', 100, 1370, 1.5, -20), ...at('leaf', 1410, 1390, 1.5, 18), ...at('footprint', 520, 1370, 0.6, 20), ...at('footprint', 760, 1430, 0.6, 14)],
+  castle: [...sky('#D9D2E4', '#F3DEDC', C.cream), ...at('rainbow', 420, 470, 3.4), ...at('castle', 1080, 640, 4.2), ...at('cloud', 260, 250, 1.6), ...at('cloud', 1320, 180, 1.3), hill('M-40 1000C400 920 800 1010 1540 960', '#C5D3B2'), hill('M-40 1240C500 1150 900 1260 1540 1180', C.green), ...at('tree', 190, 950, 2), ...grass(22, 4, 1270), ...at('tulip', 350, 1250, 1.2), ...at('tulip', 1240, 1250, 1.2), ...at('daisy', 170, 1340, 1), ...at('flower', 1380, 1300, 1.1), ...at('daisy', 560, 1410, 0.8), ...at('flower', 960, 1420, 0.8)],
+  flowers: [...sky('#C6D8E6', '#E9F0EC'), ...at('sun', 1160, 260, 1.6), ...at('cloud', 340, 270, 1.8), ...at('cloud', 780, 160, 1), hill('M-40 780C400 670 800 780 1540 720', '#CFDBBE'), hill('M-40 1010C400 930 900 1020 1540 950', C.green), ...grass(40, 6, 1040), ...[[120, 890, 0.9, 'flower'], [320, 850, 0.7, 'daisy'], [1130, 840, 0.75, 'flower'], [1370, 860, 0.9, 'daisy'], [90, 1120, 1.5, 'tulip'], [280, 1080, 1.2, 'daisy'], [1220, 1080, 1.2, 'flower'], [1410, 1120, 1.6, 'tulip'], [180, 1350, 1.5, 'flower'], [440, 1330, 1.2, 'tulip'], [650, 1430, 0.9, 'daisy'], [880, 1420, 0.9, 'flower'], [1080, 1330, 1.3, 'tulip'], [1310, 1360, 1.5, 'daisy']].flatMap(([x, y, s, n]) => at(n, x, y, s))],
+  forest: [...sky('#E1EADB', '#EFF0DC'), ...[[80, 2.4], [400, 2.1], [730, 1.9], [1070, 2.1], [1400, 2.6]].flatMap(([x, s]) => at('tree', x, 660, s, 0, false, 0.5)), hill('M-40 900C400 840 800 910 1540 860', '#C5D3B2'), ...at('tree', 200, 730, 3.6), ...at('tree', 1330, 710, 3.8), hill('M-40 1190C500 1110 900 1200 1540 1130', C.green), ...grass(34, 12, 1230), ...at('mushroom', 380, 1190, 1.4), ...at('mushroom', 220, 1310, 0.9), ...at('bear', 1170, 1120, 1.4), ...at('rabbit', 440, 920, 0.9), ...at('leaf', 720, 1410, 0.7, 40), ...at('mushroom', 1390, 1330, 1.2), ...at('daisy', 960, 1410, 0.8)],
+  clouds: [...sky(C.blue, '#C6D8E6', '#EFE3E2'), ...at('sun', 300, 280, 1.5), ...at('rainbow', 1080, 470, 3.3), ...at('cloud', 760, 160, 1.1), ...at('balloon', 210, 740, 1.5, -6), ...at('balloonY', 370, 660, 1.3, 8), ...at('balloonB', 1330, 850, 1.4, 6), ...[[80, 1090, 2.6], [430, 1150, 2.4], [1110, 1130, 2.6], [1450, 1080, 2.6], [760, 1220, 2.8], [200, 1370, 3.1], [600, 1430, 3.1], [1000, 1420, 3.1], [1380, 1370, 3.1]].flatMap(([x, y, s]) => at('cloud', x, y, s))],
+  winter: [...sky('#A9BFD6', '#D5E0E9'), hill('M-40 820C300 720 750 820 1540 760', '#E4EBF0'), ...at('xmastree', 210, 700, 2.8), ...at('xmastree', 1330, 680, 3), ...at('xmastree', 440, 770, 1.6), hill('M-40 1090C400 1010 850 1090 1540 1040', '#F2F5F7'), ...at('snowman', 1170, 1060, 2.1), ...at('gift', 330, 1160, 1.1), hill('M-40 1360C400 1300 850 1380 1540 1320', 'paper'), ...mix(30, 9, (q) => F(o(q() * N, q() * 1250, 5 + q() * 7), 'paper', { line: false }))],
+  park: [...sky('#F1DAD7', C.cream), ...at('cloud', 740, 210, 1.2), ...at('ferris', 1090, 560, 4.5), ...at('tent', 330, 780, 2.9), ...at('balloon', 170, 360, 1.4, -8), ...at('balloonB', 320, 300, 1.4, 4), ...at('balloonY', 450, 390, 1.2, 10), hill('M-40 1080C400 1010 850 1090 1540 1030', '#C5D3B2'), hill('M-40 1290C400 1240 850 1320 1540 1260', C.cream), ...at('tree', 1410, 980, 1.8), ...at('balloonB', 1260, 1130, 1.1, 5), ...at('film', 200, 1390, 0.9, -12)],
+  beach: [...sky('#B9D3E4', '#E6EEF0'), ...at('sun', 330, 250, 1.5), ...at('cloud', 1110, 230, 1.8), ...at('cloud', 740, 150, 1), hill('M-40 700C100 680 260 710 580 700S1220 690 1540 700', C.sea), hill('M-40 850C100 825 260 860 580 850S1220 830 1540 850', C.blue), ...mix(12, 2, (q) => L(`M${q() * N} ${720 + q() * 230}q22 -12 44 0t44 0`, 1, { ink: '#f4f8fa', once: true })), hill('M-40 1010C400 960 850 1020 1540 980', C.cream), ...at('palm', 1300, 780, 3.5), ...at('umbrella', 280, 950, 2.6), ...at('crab', 1170, 1200, 1.1), ...at('shell', 330, 1340, 0.8, -12), ...at('starfish', 1040, 1410, 0.8, 14), ...at('shell', 1370, 1370, 0.7, 20)],
 }
-const mascot = `${at('camera', 512, 470, 3)}`
-export const icons = {
-  'icon-512': { size: 512, vb: '0 0 200 200', svg: `${defs}<rect width="200" height="200" rx="44" fill="#FFF3DC"/>${S.camera}` },
-  'icon-192': { size: 192, vb: '0 0 200 200', svg: `${defs}<rect width="200" height="200" rx="44" fill="#FFF3DC"/>${S.camera}` },
-  'icon-maskable': { size: 512, vb: '0 0 200 200', svg: `${defs}<rect width="200" height="200" fill="#FFF3DC"/><g transform="translate(30 30) scale(.7)">${S.camera}</g>` },
+// 액자 종이 900x1350
+const full = (f, x = {}) => F('M-20 -20L920 -20L920 1370L-20 1370Z', f, { shade: false, line: false, base: false, ...x })
+const scatter = (step, fn) => { const a = []; for (let y = 40, j = 0; y < 1340; y += step, j++) for (let x = 40 + (j % 2) * (step / 2); x < 900; x += step) a.push(...fn(x + ((j * 37) % 23) - 11, y + ((x * 13) % 19) - 9, (x * 7 + j * 31) % 60 - 30, Math.round(x / step) + j)); return a }
+export const papers = {
+  black: [full(C.ink, { wash: 0.8 })], pink: [full(C.pink)], blue: [full(C.blue)],
+  rainbow: [C.pink, C.orange, C.yellow, C.green, C.blue, C.violet, C.pink].map((c, i) => F(`M${i * 130 - 10} -20L${i * 130 + 118} -20L${i * 130 + 114} 1370L${i * 130 - 14} 1370Z`, c, { shade: false, line: false, angle: -1.4 })),
+  heart: scatter(110, (x, y, q, i) => [i % 3 ? L(heartPath(x, y, 17), 1.1, { ink: '#B7604F' }) : F(heartPath(x, y, 20), C.red)]),
+  star: [full(C.night, { wash: 0.7 }), ...scatter(120, (x, y, q) => [L(starLine(x, y, 15, q / 40), 1.1, { ink: '#F4E69A' })])],
+  flower: scatter(130, (x, y, q, i) => at(['flower', 'daisy', 'leaf'][i % 3], x, y, 0.42, q)),
+  dino: [full('#CBD8BA'), ...scatter(150, (x, y, q) => at('footprint', x, y, 0.3, q))],
+  sea: [full(C.blue), ...scatter(120, (x, y) => [L(`M${x - 36} ${y}q18 -14 36 0t36 0`, 1.2, { ink: '#ffffff' })])],
+  animal: [full(C.cream), ...scatter(140, (x, y, q) => at('footprint', x, y, 0.26, q))],
+  birthday: scatter(90, (x, y, q, i) => [F(i % 2 ? r(x - 9, y - 5, 20, 9, q) : o(x, y, 8), [C.pink, C.yellow, C.blue, C.green, C.orange][i % 5], { shade: false, line: false })]),
+  xmas: [full(C.red), ...scatter(130, (x, y, q) => at('snowflake', x, y, 0.28, q).map((v) => ({ ...v, ink: '#ffffff' })))],
 }
-const pennants = Array.from({ length: 13 }, (_, i) => {
-  const x = 50 + i * 125, y = 30 + Math.sin((i / 12) * Math.PI) * 45
-  const col = [C.pink, C.yellow, C.blue, C.green][i % 4]
-  return felt(`<path d="M${x - 46} ${y}H${x + 46}L${x} ${y + 100}Z" fill="${col}" stroke="${col}" stroke-width="8" stroke-linejoin="round"/>`)
-}).join('')
 export const extras = {
-  hero: { w: 1024, h: 800, svg: `${defs}${at('film', 170, 620, 1.4, -16)}${at('photo', 868, 580, 1.55, 8)}${at('flower', 200, 170, 0.8, -10)}${at('star', 830, 150, 0.95, 12)}${at('heart', 100, 380, 0.6, -14)}${at('heart', 950, 340, 0.5, 14)}${mascot}` },
-  garland: { w: 1600, h: 215, svg: `${defs}<path d="M-20 25Q800 130 1620 25" fill="none" stroke="#C99B7A" stroke-width="7"/>${pennants}` },
-  felt: { w: 512, h: 512, svg: `<filter id="t" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.21484375" numOctaves="4" stitchTiles="stitch" seed="3" result="n"/><feDiffuseLighting in="n" surfaceScale="0.42" diffuseConstant="1.19" lighting-color="#FFFFFF"><feDistantLight azimuth="235" elevation="58"/></feDiffuseLighting></filter><rect width="512" height="512" filter="url(#t)"/>` },
+  // 테두리로 쓰는 손그림 상자 (border-image)
+  box: { w: 600, h: 400, lw: 2, items: [L('M14 16C150 9 420 20 588 12M587 8C592 120 582 300 588 392M590 387C400 394 180 382 10 389M13 392C8 280 19 120 12 10', 1)] },
+  pick: { w: 600, h: 400, lw: 1, items: [K('M16 18C150 11 420 22 584 14M583 10C588 120 578 300 584 388M586 383C400 390 180 378 14 385M17 388C12 280 23 120 16 12', C.orange, 13)] },
+  blob: { w: 160, h: 160, lw: 1, items: [F('M24 40C50 14 110 12 138 38C156 70 148 120 124 142C90 156 48 150 26 124C10 96 10 62 24 40Z', '#45423d', { wash: 0.8, line: false, base: false, shade: false })] },
+  underline: { w: 800, h: 40, lw: 2.2, items: [L('M6 22C200 14 420 28 794 17', 1)] },
+  slot: { w: 900, h: 170, lw: 1.7, items: [F('M30 30L868 22C886 60 886 110 872 146L26 150C12 112 14 64 30 30Z', C.blue), F('M74 96L826 90L828 112L74 118Z', C.ink), F(o(806, 56, 9), C.orange), P(o(776, 57, 9)), L('M70 52H220M70 62H180', 0.8)] },
+  iris: { w: 400, h: 400, lw: 1.6, items: [P(o(200, 200, 190)), L(Array.from({ length: 7 }, (_, i) => { const a = (i * Math.PI * 2) / 7, q = a + 2.1; return `M${200 + Math.cos(a) * 188} ${200 + Math.sin(a) * 188}L${200 + Math.cos(q) * 34} ${200 + Math.sin(q) * 34}` }).join(''), 1)] },
 }
-export { S as stickers, defs }
+const badge = (pad) => S.camera.map((v) => ({ ...v, m: [2.56 * pad, 0, 0, 2.56 * pad, 256 * (1 - pad), 256 * (1 - pad)] }))
+export const icons = { 'icon-512': { size: 512, items: badge(0.84) }, 'icon-192': { size: 192, from: 512, items: badge(0.84) }, 'icon-maskable': { size: 512, items: badge(0.62) } }
+export { S as drawings, starPath }

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { library, settingsStore } from '../lib/db.ts'
 import { startSession } from '../lib/session.ts'
 import { sfx, speak } from '../lib/sound.ts'
-import { art, toggleFullscreen } from '../lib/util.ts'
-import { Button, Icon, Round } from '../ui/kit.tsx'
+import { toggleFullscreen } from '../lib/util.ts'
+import { Doodles, Icon, Pic, Round, type Doodle } from '../ui/kit.tsx'
 import { PinDialog } from '../ui/PinDialog.tsx'
 
 const HOLD = 3000
@@ -14,21 +14,20 @@ function Gear({ onOpen }: { onOpen: () => void }) {
   const stop = () => { setHolding(false); clearTimeout(timer.current) }
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
-    <div className="flex flex-col items-center">
-      <button type="button" aria-label="선생님 설정 (3초 동안 길게 누르기)" onContextMenu={(e) => e.preventDefault()}
-        onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-        onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) start() }} onKeyUp={stop} onBlur={stop}
-        className="clay c-cream relative grid size-14 touch-none place-items-center rounded-full">
-        <Icon name="gear" />
-        <svg viewBox="0 0 60 60" className="pointer-events-none absolute -inset-2 -rotate-90" aria-hidden="true">
-          <circle cx="30" cy="30" r="27" fill="none" stroke="var(--color-pinkd)" strokeWidth="5" strokeDasharray="170" strokeDashoffset={holding ? 0 : 170} style={{ transition: holding ? `stroke-dashoffset ${HOLD}ms linear` : 'none' }} />
-        </svg>
-      </button>
-      <span className="mt-2 text-sm text-soft">{holding ? '꾹 누르고 있어요' : '선생님'}</span>
-    </div>
+    <button type="button" aria-label="선생님 설정 (3초 동안 길게 누르기)" onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+      onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) start() }} onKeyUp={stop} onBlur={stop}
+      className="relative flex touch-none flex-col items-center p-2 text-lg text-soft">
+      <Icon name="gear" className={`size-14 transition-[rotate] ease-linear tiny:size-11 ${holding ? 'rotate-180 duration-3000' : 'duration-300'}`} />
+      {holding ? '꾹 누르고 있어요' : '선생님'}
+    </button>
   )
 }
-export function Home({ onAdmin }: { onAdmin: () => void }) {
+const DOODLES: Doodle[] = [
+  ['moon', 12, 21, 118, -6], ['starline', 22, 12, 34, 8], ['starline', 7, 36, 26, -14], ['starline', 25, 31, 22, 20], ['starline', 79, 17, 30, -10], ['starline', 88, 38, 24, 14],
+  ['photo', 14, 68, 128, -9], ['starline', 24, 82, 26, 10], ['cloud', 85, 56, 112, 4], ['film', 86, 82, 136, -8], ['starline', 74, 88, 28, 22], ['scribble', 28, 57, 54, 12],
+]
+export function Home({ onTeacher }: { onTeacher: () => void }) {
   const s = settingsStore.use(), lib = library.use()
   const [pin, setPin] = useState(false)
   const begin = () => {
@@ -37,21 +36,21 @@ export function Home({ onAdmin }: { onAdmin: () => void }) {
     startSession()
   }
   return (
-    <main className="screen felt relative items-center overflow-hidden">
-      {lib.homeBg && <img src={lib.homeBg} alt="" className="absolute inset-0 size-full object-cover" />}
-      <div className="absolute inset-x-0 top-0 h-[13dvh] bg-size-[auto_100%] bg-center bg-repeat-x" style={{ backgroundImage: `url(${art('garland')})` }} />
-      <div className="absolute top-4 right-4 z-10"><Gear onOpen={() => setPin(true)} /></div>
-      {document.fullscreenEnabled && <div className="absolute top-4 left-4 z-10"><Round icon="full" label="전체 화면" onClick={() => toggleFullscreen()} /></div>}
-      <div className="relative flex h-full w-full flex-col items-center justify-center gap-[1.6dvh] px-6 pt-[14dvh] pb-6 text-center">
-        <div className={`flex flex-col items-center ${lib.homeBg ? 'rounded-[36px] bg-cream/90 px-8 py-3' : ''}`}>
+    <main className="screen animate-page origin-left items-center overflow-hidden">
+      {lib.homeBg ? <img src={lib.homeBg} alt="" className="absolute inset-0 size-full object-cover" /> : <Doodles list={DOODLES} />}
+      <div className={`absolute top-2 right-3 z-10 ${lib.homeBg ? 'bg-white/85' : ''}`}><Gear onOpen={() => setPin(true)} /></div>
+      {document.fullscreenEnabled && <div className={`absolute top-3 left-3 z-10 ${lib.homeBg ? 'bg-white/85' : ''}`}><Round icon="full" label="전체 화면" className="size-11 opacity-60" onClick={() => toggleFullscreen()} /></div>}
+      <div className="relative flex h-full w-full flex-col items-center justify-center gap-[2.4dvh] px-6 py-6 text-center">
+        <div className={`flex flex-col items-center ${lib.homeBg ? 'bg-white/90 px-8 py-3' : ''}`}>
           {lib.logo && <img src={lib.logo} alt="" className="mb-2 h-[9dvh] object-contain" />}
-          <h1 className="text-[clamp(2.8rem,min(12dvh,11vw),6.6rem)] leading-none text-[#c9506f] [text-shadow:0_2px_0_#fff,0_5px_0_#f3c4cf]">{s.studioName}</h1>
-          <button type="button" onClick={() => speak(s.homeMessage)} className="mt-[1.4dvh] text-[clamp(1.3rem,min(4dvh,5vw),2.3rem)] leading-tight">{s.homeMessage}</button>
+          <h1 className="text-[clamp(2.7rem,min(13dvh,12vw),6.8rem)] leading-none font-light tracking-[0.1em]">{s.studioName}</h1>
+          <button type="button" onClick={() => speak(s.homeMessage)} className="mt-[1.8dvh] text-[clamp(1.3rem,min(4dvh,5vw),2.1rem)] leading-tight text-soft">{s.homeMessage}</button>
         </div>
-        <button type="button" onClick={begin} aria-label="사진 찍기" className="min-h-0 flex-shrink"><img src={art('hero')} alt="" className="animate-bob max-h-[45dvh] w-auto object-contain" /></button>
-        <Button big color="pink" onClick={begin} pic="star" className="shrink-0 px-14! py-[2.4dvh]! text-[clamp(2rem,6dvh,3.4rem)]!">사진 찍기</Button>
+        <button type="button" onClick={begin} className="draw flex min-h-0 flex-col items-center px-10 pb-2 text-[clamp(2rem,6.4dvh,3.6rem)] leading-none tracking-[0.08em]">
+          <Pic name="camera" className="animate-bob h-[min(44dvh,74vw)] min-h-0 shrink" />사진 찍기
+        </button>
       </div>
-      {pin && <PinDialog onClose={() => setPin(false)} onOk={onAdmin} />}
+      {pin && <PinDialog onClose={() => setPin(false)} onOk={onTeacher} />}
     </main>
   )
 }

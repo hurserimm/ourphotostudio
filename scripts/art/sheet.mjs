@@ -2,10 +2,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 const b = await chromium.launch({ channel: 'chrome' })
-const page = await b.newPage({ viewport: { width: 1500, height: 900 } })
-const im = (f, w) => `<img style="width:${w}px" src="data:image/webp;base64,${readFileSync(f).toString('base64')}">`
-for (const [n, d, w] of [['stickers', 'public/art/s', 145], ['scenes', 'public/art/bg', 365]]) {
-  await page.setContent(`<body style="margin:0;background:#fff3dc">${readdirSync(d).map((f) => im(`${d}/${f}`, w)).join('')}</body>`)
-  await page.screenshot({ path: `${process.argv[2]}/${n}.png`, fullPage: true })
-}
+await Promise.all([['s', 145], ['i', 62], ['bg', 365], ['fr', 200]].map(async ([d, w]) => {
+  const page = await b.newPage({ viewport: { width: 1500, height: 900 } })
+  await page.setContent(`<body style="margin:0;background:#fff">${readdirSync(`public/art/${d}`).map((f) => `<img style="width:${w}px" src="data:image/webp;base64,${readFileSync(`public/art/${d}/${f}`).toString('base64')}">`).join('')}</body>`)
+  await page.screenshot({ path: `${process.argv[2]}/art-${d}.png`, fullPage: true })
+}))
 await b.close()

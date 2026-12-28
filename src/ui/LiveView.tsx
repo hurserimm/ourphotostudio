@@ -73,18 +73,18 @@ export function LiveView({ aspect, bgUrl, ref, onPick }: Props) {
   }
   const live = cam.status === 'live'
   return (
-    <div className="fitbox relative size-full overflow-hidden rounded-[28px] bg-[#5b4a45]">
-      {bgUrl && <img src={bgUrl} alt="" className="absolute inset-0 size-full scale-110 object-cover opacity-60 blur-xl" />}
-      <video ref={video} muted playsInline className={`absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl ${bgUrl ? 'invisible' : ''}`} />
+    <div className="fitbox relative size-full overflow-hidden bg-white">
+      {bgUrl && <img src={bgUrl} alt="" className="absolute inset-0 size-full scale-110 object-cover opacity-30 blur-xl" />}
+      <video ref={video} muted playsInline className={`absolute inset-0 size-full scale-110 object-cover opacity-30 blur-xl ${bgUrl ? 'invisible' : ''}`} />
       <canvas ref={canvas} data-testid="live" onPointerDown={onPick ? pick : undefined}
         style={{ aspectRatio: aspect, width: `min(100cqw, calc(100cqh * ${aspect}))` }}
-        className={`relative block rounded-[22px] shadow-[0_0_0_5px_#fff] ${live ? '' : 'invisible'} ${onPick ? 'cursor-crosshair' : ''}`} />
+        className={`relative block outline-2 -outline-offset-2 outline-soft/70 ${live ? '' : 'invisible'} ${onPick ? 'cursor-crosshair' : ''}`} />
       {!live && (
-        <div className="absolute inset-0 grid place-items-center bg-[#fff3dc] p-6 text-center">
+        <div className="absolute inset-0 grid place-items-center bg-white p-6 text-center">
           <div className="flex max-w-lg flex-col items-center gap-4" role={cam.status === 'error' ? 'alert' : 'status'}>
             <Pic name="camera" className={`size-28 max-h-[22dvh] ${cam.status === 'error' ? 'grayscale' : 'animate-bob'}`} />
             <p className="text-2xl leading-snug">{cam.status === 'error' ? cam.message : '카메라를 켜고 있어요'}</p>
-            {cam.status === 'error' && <Button pic="again" color="sky" onClick={() => void startCamera()}>다시 연결하기</Button>}
+            {cam.status === 'error' && <Button pic="again" onClick={() => void startCamera()}>다시 연결하기</Button>}
           </div>
         </div>
       )}

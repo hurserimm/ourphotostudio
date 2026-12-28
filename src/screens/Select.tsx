@@ -45,9 +45,9 @@ export function SelectScreen() {
   }
   const startRetake = (id: string) => session.set({ retake: id, step: 'capture' })
   return (
-    <Screen step="select" title={title} footer={<>
-      {s.features.retake ? <Button color="cream" pic="again" onClick={() => setAgain(true)}>모두 다시 찍기</Button> : <span />}
-      <Button big color="pink" iconEnd="next" disabled={need > 0} onClick={() => go(1)}>다음</Button>
+    <Screen step="select" doodles={[['starline', 45, 93, 24, 8], ['cloud', 53, 94, 70, -4], ['starline', 60, 91, 20, -14]]} title={title} footer={<>
+      {s.features.retake ? <Button pic="again" onClick={() => setAgain(true)}>모두 다시 찍기</Button> : <span />}
+      <Button pic="next" disabled={need > 0} onClick={() => go(1)}>다음</Button>
     </>}>
       <div className="grid h-full grid-cols-[1.35fr_1fr] gap-4 px-5 py-2 portrait:grid-cols-1 portrait:grid-rows-[1fr_1fr]">
         <div className="scroll grid auto-rows-min grid-cols-[repeat(auto-fill,minmax(max(130px,28%),1fr))] [align-content:safe_center] gap-5 p-4">
@@ -56,8 +56,8 @@ export function SelectScreen() {
             return (
               <div key={v.id} className={cardClass(at >= 0)}>
                 {at >= 0 && <Checked n={at + 1} />}
-                <button type="button" data-testid="photo" aria-pressed={at >= 0} aria-label={`${i + 1}번째 사진 고르기`} onClick={() => tapPhoto(v.id)} className="block w-full"><img src={v.url} alt="" className="h-[min(26dvh,240px)] w-full rounded-2xl bg-[#f3e4c6] object-contain" /></button>
-                <Round icon="zoom" label="크게 보기" className="absolute! right-3 bottom-3 size-12" onClick={() => setZoom(v)} />
+                <button type="button" data-testid="photo" aria-pressed={at >= 0} aria-label={`${i + 1}번째 사진 고르기`} onClick={() => tapPhoto(v.id)} className="block w-full"><img src={v.url} alt="" className="h-[min(26dvh,240px)] w-full object-contain" /></button>
+                <Round icon="zoom" label="크게 보기" className="absolute! right-1 bottom-1 size-13 bg-white/85" onClick={() => setZoom(v)} />
               </div>
             )
           })}
@@ -67,9 +67,9 @@ export function SelectScreen() {
             <div style={fitStyle(layout)}>
               <FrameCanvas frame={frame} layout={layout} photos={photos} width={800}>
                 {layout.slots.map((r, i) => (
-                  <button key={i} type="button" aria-label={`${i + 1}번 칸`} onClick={() => tapSlot(i)} className={`absolute rounded-xl ${slot === i ? 'bg-sun/35 ring-4 ring-sund' : picks[i] ? '' : 'animate-hint'}`}
+                  <button key={i} type="button" aria-label={`${i + 1}번 칸`} onClick={() => tapSlot(i)} className={`absolute ${slot === i ? 'bg-sun/45 ring-4 ring-sund' : picks[i] ? '' : 'animate-hint'}`}
                     style={{ left: `${(r.x / layout.w) * 100}%`, top: `${(r.y / layout.h) * 100}%`, width: `${(r.w / layout.w) * 100}%`, height: `${(r.h / layout.h) * 100}%` }}>
-                    {!picks[i] && <span className="grid size-full place-items-center text-[clamp(1rem,8cqh,3rem)] text-pinkd">{i + 1}</span>}
+                    {!picks[i] && <span className="grid size-full place-items-center text-[clamp(1rem,8cqh,3rem)] text-soft">{i + 1}</span>}
                   </button>
                 ))}
               </FrameCanvas>
@@ -81,10 +81,10 @@ export function SelectScreen() {
       {zoom && (
         <Modal label="크게 보기" onClose={() => setZoom(null)} wide>
           <div className="flex flex-col items-center gap-5">
-            <img src={zoom.url} alt="" className="max-h-[62dvh] rounded-2xl object-contain" />
+            <img src={zoom.url} alt="" className="max-h-[58dvh] object-contain" />
             <div className="flex flex-wrap justify-center gap-4">
-              {s.features.retake && <Button color="sky" pic="again" onClick={() => startRetake(zoom.id)}>다시 찍기</Button>}
-              {!picks.includes(zoom.id) && need > 0 && <Button color="pink" icon="check" onClick={() => { tapPhoto(zoom.id); setZoom(null) }}>고르기</Button>}
+              {s.features.retake && <Button pic="again" onClick={() => startRetake(zoom.id)}>다시 찍기</Button>}
+              {!picks.includes(zoom.id) && need > 0 && <Button pic="heartphoto" onClick={() => { tapPhoto(zoom.id); setZoom(null) }}>고르기</Button>}
             </div>
           </div>
         </Modal>

@@ -14,7 +14,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/jua": "^6.0.0",
+    "@fontsource/gowun-dodum": "^6.0.0",
     "fflate": "^0.8.4",
     "idb": "^8.0.4",
     "qrcode": "^1.5.4",

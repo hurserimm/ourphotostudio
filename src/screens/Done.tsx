@@ -3,7 +3,7 @@ import { album, settingsStore } from '../lib/db.ts'
 import { composeFinal } from '../lib/frames.ts'
 import { currentFrame, dropFinal, goHome, session } from '../lib/session.ts'
 import { sfx, speak } from '../lib/sound.ts'
-import { canShare, download, fileName, makeCanvas, randomId, share, toBlob } from '../lib/util.ts'
+import { art, canShare, download, fileName, makeCanvas, randomId, share, toBlob } from '../lib/util.ts'
 import { Button, Pic, Screen } from '../ui/kit.tsx'
 import { PinDialog } from '../ui/PinDialog.tsx'
 import { clearPrint, PrintDialog } from '../ui/PrintDialog.tsx'
@@ -51,20 +51,20 @@ export function DoneScreen() {
   const send = () => final && share(final.blob, fileName(s.studioName, final.at, final.blob.type)).catch(() => setNote('사진을 보내지 못했어요.'))
   const home = () => { clearPrint(); goHome() }
   return (
-    <Screen step="done" title="짜잔! 우리 사진이 완성됐어요!" footer={
-      <div className="flex w-full flex-wrap items-center justify-center gap-4 max-sm:gap-3">
-        {s.features.decorate && <Button color="cream" pic="palette" onClick={() => { dropFinal(); session.set({ step: 'decorate' }) }}>다시 꾸미기</Button>}
-        {s.features.save && <Button color="leaf" pic="album" disabled={!final} onClick={() => void save()}>사진 저장하기</Button>}
-        {s.features.save && final?.saved && canShare(final.blob) && <Button color="cream" icon="share" onClick={send}>사진첩으로 보내기</Button>}
-        {s.features.print && <Button color="sky" pic="printer" disabled={!final} onClick={() => setDialog(s.print.approval ? 'pin' : 'print')}>사진 인화하기</Button>}
-        <Button color="pink" pic="house" onClick={home}>처음으로</Button>
+    <Screen step="done" doodles={[['starline', 12, 30, 34, 10], ['sparkle', 20, 48, 40, 0], ['heart', 10, 62, 40, -14], ['starline', 88, 28, 30, -12], ['sparkle', 80, 44, 36, 12], ['moon', 90, 60, 74, 8], ['starline', 17, 74, 24, 20]]} title="짜잔! 우리 사진이 완성됐어요!" footer={
+      <div className="flex w-full flex-wrap items-center justify-center gap-x-10 gap-y-1 max-sm:gap-x-4">
+        {s.features.decorate && <Button pic="pencils" onClick={() => { dropFinal(); session.set({ step: 'decorate' }) }}>다시 꾸미기</Button>}
+        {s.features.save && <Button pic="envelope" disabled={!final} onClick={() => void save()}>사진 저장하기</Button>}
+        {s.features.save && final?.saved && canShare(final.blob) && <Button pic="share" onClick={send}>사진첩으로 보내기</Button>}
+        {s.features.print && <Button pic="printer" disabled={!final} onClick={() => setDialog(s.print.approval ? 'pin' : 'print')}>사진 인화하기</Button>}
+        <Button pic="house" onClick={home}>처음으로</Button>
       </div>}>
       <div className="relative flex h-full flex-col items-center px-5 pt-1">
-        <div className="relative z-10 h-7 w-[min(78vw,560px)] shrink-0 rounded-full bg-[#7fb9da] shadow-[inset_0_4px_5px_#c9ebfb,0_5px_0_#4c88ab]"><i className="absolute inset-x-6 top-3 h-2.5 rounded-full bg-[#33566b]" /></div>
-        <div className="fitbox -mt-3 w-full flex-1 overflow-hidden px-4 pb-3">
-          {final && <img key={final.url} src={final.url} alt="완성된 우리 사진" data-testid="final" className="animate-print rounded-md shadow-xl" style={{ width: `min(100cqw, calc(100cqh * ${final.w / final.h}))` }} />}
+        <img src={art('slot')} alt="" className="relative z-10 h-[clamp(48px,11dvh,96px)] w-[min(86vw,560px)] shrink-0" />
+        <div className="fitbox -mt-[clamp(14px,3.2dvh,30px)] w-full flex-1 overflow-hidden px-4 pb-3">
+          {final && <img key={final.url} src={final.url} alt="완성된 우리 사진" data-testid="final" className="animate-print shadow-md" style={{ width: `min(100cqw, calc(100cqh * ${final.w / final.h}))` }} />}
           {!final && !error && <Pic name="camera" className="animate-bob size-32" />}
-          {error && <div role="alert" className="flex flex-col items-center gap-4 text-2xl">{error}<Button pic="again" color="sky" onClick={() => void make()}>다시 만들기</Button></div>}
+          {error && <div role="alert" className="flex flex-col items-center gap-4 text-2xl">{error}<Button pic="again" onClick={() => void make()}>다시 만들기</Button></div>}
         </div>
         <p role="status" className="min-h-8 text-center text-xl">{note}</p>
       </div>

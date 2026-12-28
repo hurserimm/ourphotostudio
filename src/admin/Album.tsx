@@ -10,7 +10,7 @@ const size = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)}GB` : `${Math.max
 function Thumb({ photo, picked, selecting, onClick }: { photo: AlbumPhoto; picked: boolean; selecting: boolean; onClick: () => void }) {
   const url = useBlobUrl(photo.thumb)
   return (
-    <button type="button" aria-pressed={selecting ? picked : undefined} aria-label={`${new Date(photo.createdAt).toLocaleTimeString('ko-KR')} 사진`} onClick={onClick} className={`relative rounded-2xl bg-white p-1.5 ${picked ? 'ring-[5px] ring-pinkd' : 'ring-1 ring-line'}`}>
+    <button type="button" aria-pressed={selecting ? picked : undefined} aria-label={`${new Date(photo.createdAt).toLocaleTimeString('ko-KR')} 사진`} onClick={onClick} className={`draw relative ${picked ? 'picked' : 'border-[12px] border-transparent'}`}>
       {picked && <Checked />}{url && <img src={url} alt="" className="h-44 w-full object-contain" />}
       <span className="block py-1 text-base text-soft">{new Date(photo.createdAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}</span>
     </button>
@@ -23,11 +23,11 @@ function Viewer({ photo, onClose, onDelete }: { photo: AlbumPhoto; onClose: () =
   return (
     <Modal label="사진 크게 보기" onClose={onClose} wide>
       <div className="flex flex-col items-center gap-4">
-        {url && <img src={url} alt="" className="max-h-[66dvh] object-contain shadow-lg" />}
+        {url && <img src={url} alt="" className="max-h-[66dvh] object-contain shadow-sm" />}
         <div className="flex flex-wrap justify-center gap-3">
-          <Button color="leaf" icon="down2" onClick={() => download(photo.blob, fileName(s.studioName, photo.createdAt, photo.blob.type))}>내려받기</Button>
-          <Button color="sky" pic="printer" onClick={() => setPrint(true)}>인화하기</Button>
-          <Button color="cream" icon="trash" onClick={onDelete}>지우기</Button>
+          <Button icon="down2" onClick={() => download(photo.blob, fileName(s.studioName, photo.createdAt, photo.blob.type))}>내려받기</Button>
+          <Button icon="printer" onClick={() => setPrint(true)}>인화하기</Button>
+          <Button icon="trash" onClick={onDelete}>지우기</Button>
         </div>
       </div>
     </Modal>
@@ -83,10 +83,10 @@ export function AlbumTab() {
       {!!photos?.length && (
         <div className="flex flex-wrap items-center gap-3">
           <select aria-label="날짜 고르기" className="field text-lg" value={day} onChange={(e) => { setDay(e.target.value); setPicked(new Set()) }}><option value="">전체 사진</option>{days.map(([d, v]) => <option key={d} value={d}>{d} ({v.length}장)</option>)}</select>
-          <Button color={selecting ? 'pink' : 'cream'} icon="check" onClick={() => (selecting ? stop() : setSelecting(true))}>{selecting ? '고르기 끝' : '여러 장 고르기'}</Button>
-          <Button color="leaf" icon="down2" disabled={!target.length || packing} onClick={() => void downloadAll()}>{packing ? '묶는 중' : `${target.length}장 내려받기`}</Button>
-          {selecting ? <Button color="cream" icon="trash" disabled={!target.length} onClick={() => remove(target.map((p) => p.id), `고른 사진 ${target.length}장을 지울까요? 되돌릴 수 없어요.`)}>고른 사진 지우기</Button>
-            : <Button color="cream" icon="trash" onClick={() => setAsk({ text: `앨범의 사진 ${photos.length}장을 모두 지울까요? 되돌릴 수 없어요.`, run: async () => { await album.clear(); setDay(''); await load() } })}>전체 지우기</Button>}
+          <Button icon="check" onClick={() => (selecting ? stop() : setSelecting(true))}>{selecting ? '고르기 끝' : '여러 장 고르기'}</Button>
+          <Button icon="down2" disabled={!target.length || packing} onClick={() => void downloadAll()}>{packing ? '묶는 중' : `${target.length}장 내려받기`}</Button>
+          {selecting ? <Button icon="trash" disabled={!target.length} onClick={() => remove(target.map((p) => p.id), `고른 사진 ${target.length}장을 지울까요? 되돌릴 수 없어요.`)}>고른 사진 지우기</Button>
+            : <Button icon="trash" onClick={() => setAsk({ text: `앨범의 사진 ${photos.length}장을 모두 지울까요? 되돌릴 수 없어요.`, run: async () => { await album.clear(); setDay(''); await load() } })}>전체 지우기</Button>}
         </div>
       )}
       {photos?.length === 0 && !error && <div className="flex flex-col items-center gap-3 py-8 text-xl text-soft"><Pic name="photo" className="size-28" />아직 저장한 사진이 없어요. 완성 화면에서 ‘사진 저장하기’를 누르면 여기에 모여요.</div>}
